@@ -312,9 +312,11 @@ export class ObstacleManager {
 
     ctx.save();
 
-    // Outer plasma barrier glow
-    ctx.shadowColor = 'rgba(244, 63, 94, 0.6)';
-    ctx.shadowBlur = 16;
+    // Fast layered plasma barrier glow (avoids expensive shadowBlur)
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y - 4, b.width + 12, b.height + 8, 12);
+    ctx.fill();
 
     const grad = ctx.createLinearGradient(x, y, x + b.width, y);
     grad.addColorStop(0, '#9f1239');
@@ -329,8 +331,7 @@ export class ObstacleManager {
     ctx.fill();
     ctx.stroke();
 
-    // Animated chevron/energy core inside blocker
-    ctx.shadowBlur = 0;
+    // Animated energy pulse inside blocker
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     const pulseY = ((this.time * 90) % (b.height - 24)) + y + 12;
     ctx.fillRect(x + 4, pulseY - 2, b.width - 8, 4);

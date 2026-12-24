@@ -450,7 +450,11 @@ window.addEventListener('resize', handleResize);
 handleResize();
 
 let lastTimestamp = performance.now();
-let lastSampleCount = 0;
+let lastSampleCount = -1;
+let lastScore = -1;
+let lastBoostPct = -1;
+let lastIntegrity = -1;
+let lastTimerSecs = -1;
 let pulseTimer = null;
 
 function renderPointerGuide() {
@@ -520,9 +524,12 @@ function gameLoop(now) {
 
   if (timerValue && currentLevel === 3 && obstacleManager.timeRemaining !== null) {
     const secs = Math.ceil(obstacleManager.timeRemaining);
-    timerValue.textContent = `${secs}s`;
-    timerValue.classList.toggle('timer-warn', secs <= 15 && secs > 8);
-    timerValue.classList.toggle('timer-crit', secs <= 8);
+    if (secs !== lastTimerSecs) {
+      lastTimerSecs = secs;
+      timerValue.textContent = `${secs}s`;
+      timerValue.classList.toggle('timer-warn', secs <= 15 && secs > 8);
+      timerValue.classList.toggle('timer-crit', secs <= 8);
+    }
   }
 
   const targetGoal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;
@@ -547,9 +554,12 @@ function gameLoop(now) {
 
   if (integrityValue) {
     const integ = currentLevel === 1 ? 100 : obstacleManager.integrity;
-    integrityValue.textContent = `${integ}%`;
-    integrityValue.classList.toggle('integrity-warn', integ <= 50 && integ > 25);
-    integrityValue.classList.toggle('integrity-crit', integ <= 25);
+    if (integ !== lastIntegrity) {
+      lastIntegrity = integ;
+      integrityValue.textContent = `${integ}%`;
+      integrityValue.classList.toggle('integrity-warn', integ <= 50 && integ > 25);
+      integrityValue.classList.toggle('integrity-crit', integ <= 25);
+    }
   }
 
   if (tutorialBanner) {
@@ -565,39 +575,31 @@ function gameLoop(now) {
   }
 
   if (boostBarFill) {
-    boostBarFill.style.width = `${Math.round(comet.boostEnergy * 100)}%`;
-  }
-  if (samplesValue) {
-    samplesValue.textContent = String(sampleManager.collectedCount);
-  }
-  if (cryoCount) {
-    cryoCount.textContent = String(sampleManager.countsByType.cryo);
-  }
-  if (nebulaCount) {
-    nebulaCount.textContent = String(sampleManager.countsByType.nebula);
-  }
-  if (solarCount) {
-    solarCount.textContent = String(sampleManager.countsByType.solar);
-  }
-  if (bioCount) {
-    bioCount.textContent = String(sampleManager.countsByType.bio);
-  }
-  if (chronoCount) {
-    chronoCount.textContent = String(sampleManager.countsByType.chrono);
-  }
-  if (quantumCount) {
-    quantumCount.textContent = String(sampleManager.countsByType.quantum);
+    const boostPct = Math.round(comet.boostEnergy * 100);
+    if (boostPct !== lastBoostPct) {
+      lastBoostPct = boostPct;
+      boostBarFill.style.width = `${boostPct}%`;
+    }
   }
   if (sampleManager.collectedCount !== lastSampleCount) {
-    if (sampleManager.collectedCount > lastSampleCount && samplesStat) {
+    if (samplesValue) samplesValue.textContent = String(sampleManager.collectedCount);
+    if (cryoCount) cryoCount.textContent = String(sampleManager.countsByType.cryo);
+    if (nebulaCount) nebulaCount.textContent = String(sampleManager.countsByType.nebula);
+    if (solarCount) solarCount.textContent = String(sampleManager.countsByType.solar);
+    if (bioCount) bioCount.textContent = String(sampleManager.countsByType.bio);
+    if (chronoCount) chronoCount.textContent = String(sampleManager.countsByType.chrono);
+    if (quantumCount) quantumCount.textContent = String(sampleManager.countsByType.quantum);
+
+    if (sampleManager.collectedCount > lastSampleCount && lastSampleCount >= 0 && samplesStat) {
       samplesStat.classList.add('pulse');
       clearTimeout(pulseTimer);
       pulseTimer = setTimeout(() => samplesStat.classList.remove('pulse'), 180);
     }
     lastSampleCount = sampleManager.collectedCount;
   }
-  if (scoreValue) {
-    scoreValue.textContent = String(sampleManager.score);
+  if (scoreValue && sampleManager.score !== lastScore) {
+    lastScore = sampleManager.score;
+    scoreValue.textContent = String(lastScore);
   }
 
   // Update warp lines & hit/celebration VFX

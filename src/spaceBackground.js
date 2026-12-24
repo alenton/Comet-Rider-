@@ -28,6 +28,7 @@ export class SpaceBackground {
 
     this.nebulaCanvas = document.createElement('canvas');
     this.nebulaOffset = 0;
+    this.bgGrad = null;
 
     this.galaxies = [];
     this.planets = [];
@@ -46,6 +47,7 @@ export class SpaceBackground {
   resize(width, height) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
+    this.bgGrad = null;
 
     this._buildNebulaLayer();
     this._buildGalaxies();
@@ -455,12 +457,14 @@ export class SpaceBackground {
   }
 
   render(ctx) {
-    // 1. Deep space base gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, this.width * 0.6, this.height);
-    bgGrad.addColorStop(0, '#040715');
-    bgGrad.addColorStop(0.5, '#070b1e');
-    bgGrad.addColorStop(1, '#020309');
-    ctx.fillStyle = bgGrad;
+    // 1. Deep space base gradient (cached on resize)
+    if (!this.bgGrad) {
+      this.bgGrad = ctx.createLinearGradient(0, 0, this.width * 0.6, this.height);
+      this.bgGrad.addColorStop(0, '#040715');
+      this.bgGrad.addColorStop(0.5, '#070b1e');
+      this.bgGrad.addColorStop(1, '#020309');
+    }
+    ctx.fillStyle = this.bgGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
     // 2. Nebula cloud layer
