@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 1 &bull; DEEP SPACE SECTOR</div>
+        <div class="badge">PHASE 2 &bull; COMET RIDER</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -62,6 +62,12 @@
         <span class="hud-pill">SECTOR 01 &bull; OUTER SPACE</span>
       </div>
       <div class="hud-right">
+        <div class="hud-stat hud-boost">
+          <span class="stat-label">BOOST</span>
+          <div class="boost-track" aria-label="Boost energy">
+            <div id="boost-bar-fill" class="boost-fill"></div>
+          </div>
+        </div>
         <div class="hud-stat">
           <span class="stat-label">SAMPLES</span>
           <span class="stat-value">0</span>
@@ -73,6 +79,16 @@
         <button id="menu-btn" class="btn-ghost" type="button">Menu</button>
       </div>
     </header>
+
+    <div id="controls-hint" class="controls-hint hidden" aria-hidden="true">
+      <span><strong>WASD / Arrows</strong> Steer</span>
+      <span class="hint-dot">&bull;</span>
+      <span><strong>Space / Shift</strong> Boost</span>
+      <span class="hint-dot">&bull;</span>
+      <span><strong>Hold Click</strong> Guide</span>
+      <span class="hint-dot">&bull;</span>
+      <span><strong>Esc</strong> Menu</span>
+    </div>
   </div>
 
   <script type="module" src="src/main.js"></script>
