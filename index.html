@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comet Rider — 2D Space Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="space-canvas" aria-label="Comet Rider outer-space game screen"></canvas>
+
+    <!-- Main Screen Overlay -->
+    <main id="title-overlay" class="overlay visible" role="main">
+      <div class="title-card">
+        <div class="badge">PHASE 1 &bull; DEEP SPACE SECTOR</div>
+        <h1 class="game-title">
+          <span class="title-comet">COMET</span>
+          <span class="title-rider">RIDER</span>
+        </h1>
+        <p class="game-subtitle">
+          Ride a blazing comet through uncharted space, harvest rare scientific samples,
+          and weave past cosmic debris.
+        </p>
+
+        <div class="actions">
+          <button id="launch-btn" class="btn-primary" type="button">
+            <span class="btn-glow"></span>
+            Enter Space
+          </button>
+        </div>
+
+        <div class="mission-brief">
+          <div class="brief-item">
+            <span class="brief-icon" aria-hidden="true">&#10022;</span>
+            <span>Collect Samples</span>
+          </div>
+          <div class="brief-divider"></div>
+          <div class="brief-item">
+            <span class="brief-icon" aria-hidden="true">&#9670;</span>
+            <span>Avoid Obstacles</span>
+          </div>
+          <div class="brief-divider"></div>
+          <div class="brief-item">
+            <span class="brief-icon" aria-hidden="true">&#10148;</span>
+            <span>Ride the Stream</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Minimal HUD shown when entering the space view -->
+    <header id="hud-overlay" class="hud hidden" aria-label="Game HUD">
+      <div class="hud-left">
+        <span class="hud-brand">COMET RIDER</span>
+        <span class="hud-pill">SECTOR 01 &bull; OUTER SPACE</span>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat">
+          <span class="stat-label">SAMPLES</span>
+          <span class="stat-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="stat-label">INTEGRITY</span>
+          <span class="stat-value">100%</span>
+        </div>
+        <button id="menu-btn" class="btn-ghost" type="button">Menu</button>
+      </div>
+    </header>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
