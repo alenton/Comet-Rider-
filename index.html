@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 11 &bull; MISSION OBJECTIVE</div>
+        <div class="badge">PHASE 12 &bull; SPACE OBSTACLES</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -33,6 +33,9 @@
           <button id="launch-btn" class="btn-primary" type="button">
             <span class="btn-glow"></span>
             Start Level 1
+          </button>
+          <button id="launch-l2-btn" class="btn-secondary" type="button">
+            Level 2: Obstacles
           </button>
         </div>
 
@@ -93,7 +96,7 @@
         </div>
         <div class="hud-stat">
           <span class="stat-label">INTEGRITY</span>
-          <span class="stat-value">100%</span>
+          <span id="integrity-value" class="stat-value">100%</span>
         </div>
         <button id="menu-btn" class="btn-ghost" type="button">Menu</button>
       </div>
@@ -130,8 +133,25 @@
           <strong id="complete-samples">10</strong> scientific samples (<strong id="complete-score">0</strong> pts).
         </p>
         <div class="complete-actions">
-          <button id="continue-btn" class="btn-primary" type="button">Free Flight</button>
+          <button id="next-level-btn" class="btn-primary" type="button">Launch Level 2</button>
+          <button id="continue-btn" class="btn-ghost" type="button">Free Flight</button>
           <button id="replay-btn" class="btn-ghost" type="button">Replay Level 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="game-over-overlay" class="overlay" aria-label="Mission Failed">
+      <div class="title-card complete-card">
+        <div class="badge badge-danger">COMET INTEGRITY DEPLETED</div>
+        <h2 class="complete-title">HULL BREACHED</h2>
+        <p class="game-subtitle">
+          Space debris overwhelmed your comet! You collected
+          <strong id="gameover-samples">0</strong> samples (<strong id="gameover-score">0</strong> pts).
+        </p>
+        <div class="complete-actions">
+          <button id="retry-l2-btn" class="btn-primary" type="button">Retry Level 2</button>
+          <button id="gameover-menu-btn" class="btn-ghost" type="button">Main Menu</button>
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@ import { SpaceBackground } from './spaceBackground.js';
 import { CometRider } from './comet.js';
 import { SampleManager } from './samples.js';
 import { Level1Training } from './level1.js';
+import { ObstacleManager } from './obstacles.js';
 
 const canvas = document.getElementById('space-canvas');
 const ctx = canvas.getContext('2d');
@@ -16,7 +17,9 @@ const cryoCount = document.getElementById('cryo-count');
 const nebulaCount = document.getElementById('nebula-count');
 const quantumCount = document.getElementById('quantum-count');
 const scoreValue = document.getElementById('score-value');
+const integrityValue = document.getElementById('integrity-value');
 const launchBtn = document.getElementById('launch-btn');
+const launchL2Btn = document.getElementById('launch-l2-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
 const levelPill = document.getElementById('level-pill');
@@ -26,8 +29,14 @@ const objectiveBarFill = document.getElementById('objective-bar-fill');
 const levelCompleteOverlay = document.getElementById('level-complete-overlay');
 const completeSamples = document.getElementById('complete-samples');
 const completeScore = document.getElementById('complete-score');
+const nextLevelBtn = document.getElementById('next-level-btn');
 const continueBtn = document.getElementById('continue-btn');
 const replayBtn = document.getElementById('replay-btn');
+const gameOverOverlay = document.getElementById('game-over-overlay');
+const gameoverSamples = document.getElementById('gameover-samples');
+const gameoverScore = document.getElementById('gameover-score');
+const retryL2Btn = document.getElementById('retry-l2-btn');
+const gameoverMenuBtn = document.getElementById('gameover-menu-btn');
 const tutorialBanner = document.getElementById('tutorial-banner');
 const tutorialStepLabel = document.getElementById('tutorial-step-label');
 const tutorialText = document.getElementById('tutorial-text');
@@ -37,11 +46,13 @@ let height = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 let isPlaying = false;
 let isPausedModal = false;
+let currentLevel = 1; // 1 = Training, 2 = Obstacle Sector
 
 const background = new SpaceBackground(width, height);
 const comet = new CometRider(width, height);
 const sampleManager = new SampleManager(width, height);
 const level1 = new Level1Training(width, height);
+const obstacleManager = new ObstacleManager(width, height);
 
 const keys = new Set();
 const pointer = {
@@ -68,16 +79,20 @@ function handleResize() {
   comet.resize(width, height);
   sampleManager.resize(width, height);
   level1.resize(width, height);
+  obstacleManager.resize(width, height);
 }
 
-function enterSpaceView() {
+function enterSpaceView(level = 1) {
+  currentLevel = level;
   isPlaying = true;
   isPausedModal = false;
   sampleManager.reset();
   level1.reset();
+  obstacleManager.reset();
   comet.setMode('playing');
   titleOverlay.classList.remove('visible');
   levelCompleteOverlay.classList.remove('visible');
+  gameOverOverlay.classList.remove('visible');
   hudOverlay.classList.remove('hidden');
   controlsHint.classList.remove('hidden');
   touchBoostBtn.classList.remove('hidden');
@@ -94,12 +109,14 @@ function returnToMenu() {
 
   sampleManager.reset();
   level1.reset();
+  obstacleManager.reset();
   comet.setMode('menu');
   hudOverlay.classList.add('hidden');
   controlsHint.classList.add('hidden');
   touchBoostBtn.classList.add('hidden');
   tutorialBanner.classList.add('hidden');
   levelCompleteOverlay.classList.remove('visible');
+  gameOverOverlay.classList.remove('visible');
   titleOverlay.classList.add('visible');
 }
 
@@ -114,15 +131,28 @@ function showLevelComplete() {
   levelCompleteOverlay.classList.add('visible');
 }
 
+function showGameOver() {
+  isPausedModal = true;
+  keys.clear();
+  pointer.active = false;
+  touchBoostActive = false;
+  touchBoostBtn.classList.remove('active');
+  if (gameoverSamples) gameoverSamples.textContent = String(sampleManager.collectedCount);
+  if (gameoverScore) gameoverScore.textContent = String(sampleManager.score);
+  gameOverOverlay.classList.add('visible');
+}
+
+nextLevelBtn.addEventListener('click', () => enterSpaceView(2));
+
 continueBtn.addEventListener('click', () => {
   isPausedModal = false;
   level1.freeFlight = true;
   levelCompleteOverlay.classList.remove('visible');
 });
 
-replayBtn.addEventListener('click', () => {
-  enterSpaceView();
-});
+replayBtn.addEventListener('click', () => enterSpaceView(1));
+retryL2Btn.addEventListener('click', () => enterSpaceView(2));
+gameoverMenuBtn.addEventListener('click', returnToMenu);
 
 function getInputState() {
   let x = 0;
@@ -153,7 +183,8 @@ function getInputState() {
   return { x, y, boost };
 }
 
-launchBtn.addEventListener('click', enterSpaceView);
+launchBtn.addEventListener('click', () => enterSpaceView(1));
+launchL2Btn.addEventListener('click', () => enterSpaceView(2));
 menuBtn.addEventListener('click', returnToMenu);
 
 window.addEventListener('keydown', (event) => {
@@ -260,26 +291,48 @@ function gameLoop(now) {
   comet.update(dt, activePlay ? input : { x: 0, y: 0, boost: false });
   background.update(dt, activePlay ? comet.vx : 0, activePlay ? comet.vy : 0);
   sampleManager.update(dt, comet, activePlay);
-  level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
 
-  if (levelPill) {
-    levelPill.textContent = level1.completed
-      ? 'LEVEL 1 • FREE FLIGHT'
-      : 'LEVEL 1 • TRAINING';
+  if (currentLevel === 1) {
+    level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
+  } else {
+    const diffScale = 1 + Math.min(0.45, sampleManager.collectedCount * 0.02);
+    obstacleManager.update(dt, comet, activePlay, diffScale, showGameOver);
   }
 
+  if (levelPill) {
+    if (currentLevel === 1) {
+      levelPill.textContent = level1.completed
+        ? 'LEVEL 1 • FREE FLIGHT'
+        : 'LEVEL 1 • TRAINING';
+    } else {
+      levelPill.textContent = 'LEVEL 2 • ASTEROID SECTOR';
+    }
+  }
+
+  const targetGoal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;
+  const isGoalDone = currentLevel === 1
+    ? level1.completed
+    : sampleManager.collectedCount >= targetGoal;
+
   if (objectiveCard && objectiveCount && objectiveBarFill) {
-    const progress = Math.min(sampleManager.collectedCount, level1.targetSamples);
-    const pct = Math.round((progress / level1.targetSamples) * 100);
+    const progress = Math.min(sampleManager.collectedCount, targetGoal);
+    const pct = Math.round((progress / targetGoal) * 100);
     objectiveBarFill.style.width = `${pct}%`;
-    objectiveCard.classList.toggle('complete', level1.completed);
-    objectiveCount.textContent = level1.completed
-      ? `COMPLETE (${sampleManager.collectedCount}/${level1.targetSamples})`
-      : `${progress} / ${level1.targetSamples} SAMPLES`;
+    objectiveCard.classList.toggle('complete', isGoalDone);
+    objectiveCount.textContent = isGoalDone
+      ? `COMPLETE (${sampleManager.collectedCount}/${targetGoal})`
+      : `${progress} / ${targetGoal} SAMPLES`;
+  }
+
+  if (integrityValue) {
+    const integ = currentLevel === 1 ? 100 : obstacleManager.integrity;
+    integrityValue.textContent = `${integ}%`;
+    integrityValue.classList.toggle('integrity-warn', integ <= 50 && integ > 25);
+    integrityValue.classList.toggle('integrity-crit', integ <= 25);
   }
 
   if (tutorialBanner) {
-    const prompt = activePlay ? level1.getTutorialPrompt(sampleManager) : null;
+    const prompt = activePlay && currentLevel === 1 ? level1.getTutorialPrompt(sampleManager) : null;
     if (prompt) {
       tutorialBanner.classList.remove('hidden');
       tutorialBanner.classList.toggle('flash', prompt.justCompleted);
@@ -318,11 +371,27 @@ function gameLoop(now) {
   }
 
   ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  if (currentLevel === 2 && obstacleManager.shakeTimer > 0) {
+    const mag = obstacleManager.shakeTimer * 18;
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
+
   background.render(ctx);
   sampleManager.render(ctx);
-  level1.render(ctx, comet);
+  if (currentLevel === 1) {
+    level1.render(ctx, comet);
+  } else {
+    obstacleManager.render(ctx);
+  }
   renderPointerGuide();
+
+  // Blink comet gently during post-hit invulnerability
+  if (currentLevel === 2 && obstacleManager.invulnTimer > 0 && Math.floor(obstacleManager.invulnTimer * 16) % 2 === 0) {
+    ctx.globalAlpha = 0.45;
+  }
   comet.render(ctx);
+  ctx.restore();
 
   requestAnimationFrame(gameLoop);
 }

@@ -133,7 +133,30 @@ body {
 .actions {
   display: flex;
   justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 28px;
+}
+
+.btn-secondary {
+  cursor: pointer;
+  padding: 13px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(130, 180, 255, 0.35);
+  background: rgba(15, 23, 42, 0.65);
+  color: var(--text-primary);
+  font-family: 'Orbitron', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-cyan);
+  background: rgba(30, 41, 59, 0.8);
 }
 
 .btn-primary {
@@ -591,6 +614,20 @@ body {
   .hud-brand {
     display: none;
   }
+}
+
+.badge-danger {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+.integrity-warn {
+  color: #fbbf24;
+}
+
+.integrity-crit {
+  color: #fb7185;
 }
 
 @media (max-width: 600px) {
