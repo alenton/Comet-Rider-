@@ -67,6 +67,17 @@ export class CometRider {
       this.vy = 0;
       this.isBoosting = false;
       this.wasBoosting = false;
+      this.setSpeedProfile('normal');
+    }
+  }
+
+  setSpeedProfile(profile) {
+    if (profile === 'hyper') {
+      this.accel = 1900;
+      this.maxSpeed = 580;
+    } else {
+      this.accel = 1550;
+      this.maxSpeed = 480;
     }
   }
 

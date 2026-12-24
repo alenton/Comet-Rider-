@@ -28,19 +28,22 @@ export class ObstacleManager {
 
     this.targetSamples = 20;
     this.completed = false;
+    this.timeRemaining = null;
   }
 
-  reset() {
+  reset(level = 2) {
     this.obstacles = [];
     this.blockers = [];
     this.impacts = [];
     this.notices = [];
-    this.spawnTimer = 1.0;
-    this.blockerTimer = 3.8;
+    this.spawnTimer = level === 3 ? 0.65 : 1.0;
+    this.blockerTimer = level === 3 ? 2.4 : 3.8;
     this.integrity = 100;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
     this.completed = false;
+    this.targetSamples = level === 3 ? 25 : 20;
+    this.timeRemaining = level === 3 ? 45 : null;
   }
 
   resize(width, height) {
@@ -124,17 +127,25 @@ export class ObstacleManager {
       if (onLevelComplete) onLevelComplete();
     }
 
+    if (isPlaying && !this.completed && this.timeRemaining !== null) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      if (this.timeRemaining <= 0 && onGameOver) {
+        onGameOver('timeout');
+        return;
+      }
+    }
+
     if (isPlaying) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
         this._spawnObstacle(difficultyScale);
-        this.spawnTimer = randomRange(0.85, 1.55) / Math.min(1.45, difficultyScale);
+        this.spawnTimer = randomRange(0.75, 1.4) / Math.min(1.85, difficultyScale);
       }
 
       this.blockerTimer -= dt;
       if (this.blockerTimer <= 0) {
         this._spawnMovingBlocker(difficultyScale);
-        this.blockerTimer = randomRange(3.6, 5.4) / Math.min(1.25, difficultyScale);
+        this.blockerTimer = randomRange(3.2, 4.8) / Math.min(1.65, difficultyScale);
       }
     }
 

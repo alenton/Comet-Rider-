@@ -86,12 +86,12 @@ export class SampleManager {
     this.height = Math.max(1, height);
   }
 
-  _spawnWave() {
+  _spawnWave(paceScale = 1) {
     const margin = 90;
     const minY = margin;
     const maxY = Math.max(margin + 20, this.height - margin);
     const baseY = randomRange(minY, maxY);
-    const baseSpeed = randomRange(175, 225);
+    const baseSpeed = randomRange(175, 225) * paceScale;
 
     // 45% chance to spawn a 3-sample arc/line, otherwise a single sample
     const count = Math.random() < 0.45 ? 3 : 1;
@@ -118,14 +118,14 @@ export class SampleManager {
     }
   }
 
-  update(dt, comet, isPlaying) {
+  update(dt, comet, isPlaying, paceScale = 1) {
     this.time += dt;
 
     if (isPlaying) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
-        this._spawnWave();
-        this.spawnTimer = randomRange(1.3, 2.4);
+        this._spawnWave(paceScale);
+        this.spawnTimer = randomRange(1.3, 2.4) / Math.min(1.8, paceScale);
       }
     }
 

@@ -18,8 +18,11 @@ const nebulaCount = document.getElementById('nebula-count');
 const quantumCount = document.getElementById('quantum-count');
 const scoreValue = document.getElementById('score-value');
 const integrityValue = document.getElementById('integrity-value');
+const timerStat = document.getElementById('timer-stat');
+const timerValue = document.getElementById('timer-value');
 const launchBtn = document.getElementById('launch-btn');
 const launchL2Btn = document.getElementById('launch-l2-btn');
+const launchL3Btn = document.getElementById('launch-l3-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
 const levelPill = document.getElementById('level-pill');
@@ -36,8 +39,9 @@ const nextLevelBtn = document.getElementById('next-level-btn');
 const continueBtn = document.getElementById('continue-btn');
 const replayBtn = document.getElementById('replay-btn');
 const gameOverOverlay = document.getElementById('game-over-overlay');
-const gameoverSamples = document.getElementById('gameover-samples');
-const gameoverScore = document.getElementById('gameover-score');
+const gameoverBadge = document.getElementById('gameover-badge');
+const gameoverTitle = document.getElementById('gameover-title');
+const gameoverSubtitle = document.getElementById('gameover-subtitle');
 const retryL2Btn = document.getElementById('retry-l2-btn');
 const gameoverMenuBtn = document.getElementById('gameover-menu-btn');
 const tutorialBanner = document.getElementById('tutorial-banner');
@@ -91,14 +95,18 @@ function enterSpaceView(level = 1) {
   isPausedModal = false;
   sampleManager.reset();
   level1.reset();
-  obstacleManager.reset();
+  obstacleManager.reset(level);
   comet.setMode('playing');
+  comet.setSpeedProfile(level === 3 ? 'hyper' : 'normal');
   titleOverlay.classList.remove('visible');
   levelCompleteOverlay.classList.remove('visible');
   gameOverOverlay.classList.remove('visible');
   hudOverlay.classList.remove('hidden');
   controlsHint.classList.remove('hidden');
   touchBoostBtn.classList.remove('hidden');
+  if (timerStat) {
+    timerStat.classList.toggle('hidden-stat', level !== 3);
+  }
 }
 
 function returnToMenu() {
@@ -137,33 +145,57 @@ function showLevelComplete() {
       `Great flying, Rider! You mastered 4-way comet control and collected ` +
       `<strong>${sampleManager.collectedCount}</strong> scientific samples (<strong>${sampleManager.score}</strong> pts).`;
     nextLevelBtn.style.display = '';
+    nextLevelBtn.textContent = 'Launch Level 2';
     replayBtn.textContent = 'Replay Level 1';
-  } else {
+  } else if (currentLevel === 2) {
     completeBadge.textContent = 'LEVEL 2 CLEARED • ASTEROID SECTOR';
     completeTitle.textContent = 'ASTEROID SECTOR CONQUERED';
     completeSubtitle.innerHTML =
       `Incredible piloting! You dodged moving blockers and harvested ` +
       `<strong>${sampleManager.collectedCount}</strong> samples (<strong>${sampleManager.score}</strong> pts) with ` +
       `<strong>${obstacleManager.integrity}%</strong> integrity remaining.`;
-    nextLevelBtn.style.display = 'none';
+    nextLevelBtn.style.display = '';
+    nextLevelBtn.textContent = 'Launch Level 3 (Hyper)';
     replayBtn.textContent = 'Replay Level 2';
+  } else {
+    completeBadge.textContent = 'LEVEL 3 CLEARED • HYPER-VELOCITY';
+    completeTitle.textContent = 'GAUNTLET MASTERED!';
+    const timeLeft = Math.ceil(obstacleManager.timeRemaining || 0);
+    completeSubtitle.innerHTML =
+      `Lightning reflexes! You collected <strong>${sampleManager.collectedCount}</strong> samples ` +
+      `(<strong>${sampleManager.score}</strong> pts) with <strong>${timeLeft}s</strong> to spare!`;
+    nextLevelBtn.style.display = 'none';
+    replayBtn.textContent = 'Replay Level 3';
   }
 
   levelCompleteOverlay.classList.add('visible');
 }
 
-function showGameOver() {
+function showGameOver(reason = 'integrity') {
   isPausedModal = true;
   keys.clear();
   pointer.active = false;
   touchBoostActive = false;
   touchBoostBtn.classList.remove('active');
-  if (gameoverSamples) gameoverSamples.textContent = String(sampleManager.collectedCount);
-  if (gameoverScore) gameoverScore.textContent = String(sampleManager.score);
+
+  if (reason === 'timeout') {
+    gameoverBadge.textContent = 'MISSION TIMER EXPIRED';
+    gameoverTitle.textContent = 'OUT OF TIME';
+    gameoverSubtitle.innerHTML =
+      `The hyper-drive window closed! You collected <strong>${sampleManager.collectedCount}</strong> ` +
+      `of <strong>${obstacleManager.targetSamples}</strong> samples (<strong>${sampleManager.score}</strong> pts).`;
+  } else {
+    gameoverBadge.textContent = 'COMET INTEGRITY DEPLETED';
+    gameoverTitle.textContent = 'HULL BREACHED';
+    gameoverSubtitle.innerHTML =
+      `Space debris overwhelmed your comet! You collected <strong>${sampleManager.collectedCount}</strong> ` +
+      `samples (<strong>${sampleManager.score}</strong> pts).`;
+  }
+  retryL2Btn.textContent = `Retry Level ${currentLevel}`;
   gameOverOverlay.classList.add('visible');
 }
 
-nextLevelBtn.addEventListener('click', () => enterSpaceView(2));
+nextLevelBtn.addEventListener('click', () => enterSpaceView(currentLevel === 1 ? 2 : 3));
 
 continueBtn.addEventListener('click', () => {
   isPausedModal = false;
@@ -172,7 +204,7 @@ continueBtn.addEventListener('click', () => {
 });
 
 replayBtn.addEventListener('click', () => enterSpaceView(currentLevel));
-retryL2Btn.addEventListener('click', () => enterSpaceView(2));
+retryL2Btn.addEventListener('click', () => enterSpaceView(currentLevel));
 gameoverMenuBtn.addEventListener('click', returnToMenu);
 
 function getInputState() {
@@ -206,6 +238,7 @@ function getInputState() {
 
 launchBtn.addEventListener('click', () => enterSpaceView(1));
 launchL2Btn.addEventListener('click', () => enterSpaceView(2));
+launchL3Btn.addEventListener('click', () => enterSpaceView(3));
 menuBtn.addEventListener('click', returnToMenu);
 
 window.addEventListener('keydown', (event) => {
@@ -309,14 +342,20 @@ function gameLoop(now) {
 
   const input = getInputState();
   const activePlay = isPlaying && !isPausedModal;
+  const paceScale = currentLevel === 3 ? 1.45 : 1;
   comet.update(dt, activePlay ? input : { x: 0, y: 0, boost: false });
-  background.update(dt, activePlay ? comet.vx : 0, activePlay ? comet.vy : 0);
-  sampleManager.update(dt, comet, activePlay);
+  background.update(
+    dt * (currentLevel === 3 ? 1.6 : 1),
+    activePlay ? comet.vx : 0,
+    activePlay ? comet.vy : 0
+  );
+  sampleManager.update(dt, comet, activePlay, paceScale);
 
   if (currentLevel === 1) {
     level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
   } else {
-    const diffScale = 1 + Math.min(0.45, sampleManager.collectedCount * 0.02);
+    const baseDiff = currentLevel === 3 ? 1.42 : 1.0;
+    const diffScale = baseDiff + Math.min(0.45, sampleManager.collectedCount * 0.022);
     obstacleManager.update(
       dt,
       comet,
@@ -333,9 +372,18 @@ function gameLoop(now) {
       levelPill.textContent = level1.completed
         ? 'LEVEL 1 • FREE FLIGHT'
         : 'LEVEL 1 • TRAINING';
-    } else {
+    } else if (currentLevel === 2) {
       levelPill.textContent = 'LEVEL 2 • ASTEROID SECTOR';
+    } else {
+      levelPill.textContent = 'LEVEL 3 • HYPER GAUNTLET';
     }
+  }
+
+  if (timerValue && currentLevel === 3 && obstacleManager.timeRemaining !== null) {
+    const secs = Math.ceil(obstacleManager.timeRemaining);
+    timerValue.textContent = `${secs}s`;
+    timerValue.classList.toggle('timer-warn', secs <= 15 && secs > 8);
+    timerValue.classList.toggle('timer-crit', secs <= 8);
   }
 
   const targetGoal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;

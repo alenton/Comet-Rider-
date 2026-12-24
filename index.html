@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 13 &bull; LEVEL 2: MOVING BLOCKERS</div>
+        <div class="badge">PHASE 14 &bull; HYPER-VELOCITY GAUNTLET</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -32,10 +32,13 @@
         <div class="actions">
           <button id="launch-btn" class="btn-primary" type="button">
             <span class="btn-glow"></span>
-            Start Level 1
+            Level 1: Training
           </button>
           <button id="launch-l2-btn" class="btn-secondary" type="button">
             Level 2: Obstacles
+          </button>
+          <button id="launch-l3-btn" class="btn-secondary btn-hyper" type="button">
+            Level 3: Hyper
           </button>
         </div>
 
@@ -74,6 +77,10 @@
         </div>
       </div>
       <div class="hud-right">
+        <div id="timer-stat" class="hud-stat hidden-stat">
+          <span class="stat-label">TIME</span>
+          <span id="timer-value" class="stat-value">45s</span>
+        </div>
         <div class="hud-stat hud-boost">
           <span class="stat-label">BOOST</span>
           <div class="boost-track" aria-label="Boost energy">
@@ -143,14 +150,14 @@
     <!-- Game Over Overlay -->
     <section id="game-over-overlay" class="overlay" aria-label="Mission Failed">
       <div class="title-card complete-card">
-        <div class="badge badge-danger">COMET INTEGRITY DEPLETED</div>
-        <h2 class="complete-title">HULL BREACHED</h2>
-        <p class="game-subtitle">
+        <div id="gameover-badge" class="badge badge-danger">COMET INTEGRITY DEPLETED</div>
+        <h2 id="gameover-title" class="complete-title">HULL BREACHED</h2>
+        <p id="gameover-subtitle" class="game-subtitle">
           Space debris overwhelmed your comet! You collected
           <strong id="gameover-samples">0</strong> samples (<strong id="gameover-score">0</strong> pts).
         </p>
         <div class="complete-actions">
-          <button id="retry-l2-btn" class="btn-primary" type="button">Retry Level 2</button>
+          <button id="retry-l2-btn" class="btn-primary" type="button">Retry Level</button>
           <button id="gameover-menu-btn" class="btn-ghost" type="button">Main Menu</button>
         </div>
       </div>
