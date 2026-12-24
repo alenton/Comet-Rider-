@@ -27,6 +27,9 @@ const objectiveCard = document.getElementById('objective-card');
 const objectiveCount = document.getElementById('objective-count');
 const objectiveBarFill = document.getElementById('objective-bar-fill');
 const levelCompleteOverlay = document.getElementById('level-complete-overlay');
+const completeBadge = document.getElementById('complete-badge');
+const completeTitle = document.getElementById('complete-title');
+const completeSubtitle = document.getElementById('complete-subtitle');
 const completeSamples = document.getElementById('complete-samples');
 const completeScore = document.getElementById('complete-score');
 const nextLevelBtn = document.getElementById('next-level-btn');
@@ -126,8 +129,26 @@ function showLevelComplete() {
   pointer.active = false;
   touchBoostActive = false;
   touchBoostBtn.classList.remove('active');
-  if (completeSamples) completeSamples.textContent = String(sampleManager.collectedCount);
-  if (completeScore) completeScore.textContent = String(sampleManager.score);
+
+  if (currentLevel === 1) {
+    completeBadge.textContent = 'LEVEL 1 CLEARED • NO TIME PRESSURE';
+    completeTitle.textContent = 'ORBITAL TRAINING COMPLETE';
+    completeSubtitle.innerHTML =
+      `Great flying, Rider! You mastered 4-way comet control and collected ` +
+      `<strong>${sampleManager.collectedCount}</strong> scientific samples (<strong>${sampleManager.score}</strong> pts).`;
+    nextLevelBtn.style.display = '';
+    replayBtn.textContent = 'Replay Level 1';
+  } else {
+    completeBadge.textContent = 'LEVEL 2 CLEARED • ASTEROID SECTOR';
+    completeTitle.textContent = 'ASTEROID SECTOR CONQUERED';
+    completeSubtitle.innerHTML =
+      `Incredible piloting! You dodged moving blockers and harvested ` +
+      `<strong>${sampleManager.collectedCount}</strong> samples (<strong>${sampleManager.score}</strong> pts) with ` +
+      `<strong>${obstacleManager.integrity}%</strong> integrity remaining.`;
+    nextLevelBtn.style.display = 'none';
+    replayBtn.textContent = 'Replay Level 2';
+  }
+
   levelCompleteOverlay.classList.add('visible');
 }
 
@@ -150,7 +171,7 @@ continueBtn.addEventListener('click', () => {
   levelCompleteOverlay.classList.remove('visible');
 });
 
-replayBtn.addEventListener('click', () => enterSpaceView(1));
+replayBtn.addEventListener('click', () => enterSpaceView(currentLevel));
 retryL2Btn.addEventListener('click', () => enterSpaceView(2));
 gameoverMenuBtn.addEventListener('click', returnToMenu);
 
@@ -296,7 +317,15 @@ function gameLoop(now) {
     level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
   } else {
     const diffScale = 1 + Math.min(0.45, sampleManager.collectedCount * 0.02);
-    obstacleManager.update(dt, comet, activePlay, diffScale, showGameOver);
+    obstacleManager.update(
+      dt,
+      comet,
+      sampleManager,
+      activePlay,
+      diffScale,
+      showGameOver,
+      showLevelComplete
+    );
   }
 
   if (levelPill) {
