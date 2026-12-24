@@ -343,7 +343,7 @@ export class SpaceBackground {
     });
   }
 
-  update(dt) {
+  update(dt, camVx = 0, camVy = 0) {
     this.time += dt;
 
     // Nebula drift
@@ -402,23 +402,34 @@ export class SpaceBackground {
       }
     }
 
-    // Parallax stars
-    for (const layer of this.starLayers) {
+    // Parallax stars (respond subtly to player 4-way velocity)
+    for (let li = 0; li < this.starLayers.length; li++) {
+      const layer = this.starLayers[li];
+      const parallaxFactor = (li + 1) * 0.035;
       for (const star of layer.stars) {
-        star.x -= layer.speed * dt;
+        star.x -= (layer.speed + camVx * parallaxFactor) * dt;
+        star.y -= camVy * parallaxFactor * dt;
         if (star.x < -4) {
           star.x = this.width + 4;
           star.y = Math.random() * this.height;
+        } else if (star.x > this.width + 4) {
+          star.x = -4;
+          star.y = Math.random() * this.height;
         }
+        if (star.y < -4) star.y = this.height + 4;
+        else if (star.y > this.height + 4) star.y = -4;
       }
     }
 
     // Cosmic dust
     for (const mote of this.dustParticles) {
-      mote.x -= mote.speedX * dt;
-      mote.y += mote.speedY * dt;
+      mote.x -= (mote.speedX + camVx * 0.12) * dt;
+      mote.y += (mote.speedY - camVy * 0.12) * dt;
       if (mote.x < -4) {
         mote.x = this.width + 4;
+        mote.y = Math.random() * this.height;
+      } else if (mote.x > this.width + 4) {
+        mote.x = -4;
         mote.y = Math.random() * this.height;
       }
       if (mote.y < -4) mote.y = this.height + 4;

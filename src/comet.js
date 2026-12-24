@@ -30,11 +30,11 @@ export class CometRider {
     this.isBoosting = false;
     this.wasBoosting = false;
 
-    // Comet physics tuning
-    this.accel = 1350;
+    // Comet physics tuning for crisp 4-way control
+    this.accel = 1550;
     this.boostMultiplier = 1.65;
-    this.damping = 5.2;
-    this.maxSpeed = 460;
+    this.damping = 5.4;
+    this.maxSpeed = 480;
 
     // Path history for organic curved tail ribbons
     this.trailPoints = [];

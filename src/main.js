@@ -145,8 +145,8 @@ function gameLoop(now) {
   lastTimestamp = now;
 
   const input = getInputState();
-  background.update(dt);
   comet.update(dt, input);
+  background.update(dt, isPlaying ? comet.vx : 0, isPlaying ? comet.vy : 0);
   sampleManager.update(dt, comet, isPlaying);
 
   if (boostBarFill) {
