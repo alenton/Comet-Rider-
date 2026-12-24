@@ -1,5 +1,6 @@
 import { SpaceBackground } from './spaceBackground.js';
 import { CometRider } from './comet.js';
+import { SampleManager } from './samples.js';
 
 const canvas = document.getElementById('space-canvas');
 const ctx = canvas.getContext('2d');
@@ -8,6 +9,8 @@ const titleOverlay = document.getElementById('title-overlay');
 const hudOverlay = document.getElementById('hud-overlay');
 const controlsHint = document.getElementById('controls-hint');
 const boostBarFill = document.getElementById('boost-bar-fill');
+const samplesValue = document.getElementById('samples-value');
+const scoreValue = document.getElementById('score-value');
 const launchBtn = document.getElementById('launch-btn');
 const menuBtn = document.getElementById('menu-btn');
 
@@ -18,6 +21,7 @@ let isPlaying = false;
 
 const background = new SpaceBackground(width, height);
 const comet = new CometRider(width, height);
+const sampleManager = new SampleManager(width, height);
 
 const keys = new Set();
 const pointer = {
@@ -40,10 +44,12 @@ function handleResize() {
 
   background.resize(width, height);
   comet.resize(width, height);
+  sampleManager.resize(width, height);
 }
 
 function enterSpaceView() {
   isPlaying = true;
+  sampleManager.reset();
   comet.setMode('playing');
   titleOverlay.classList.remove('visible');
   hudOverlay.classList.remove('hidden');
@@ -54,6 +60,7 @@ function returnToMenu() {
   isPlaying = false;
   keys.clear();
   pointer.active = false;
+  sampleManager.reset();
   comet.setMode('menu');
   hudOverlay.classList.add('hidden');
   controlsHint.classList.add('hidden');
@@ -140,13 +147,21 @@ function gameLoop(now) {
   const input = getInputState();
   background.update(dt);
   comet.update(dt, input);
+  sampleManager.update(dt, comet, isPlaying);
 
   if (boostBarFill) {
     boostBarFill.style.width = `${Math.round(comet.boostEnergy * 100)}%`;
   }
+  if (samplesValue) {
+    samplesValue.textContent = String(sampleManager.collectedCount);
+  }
+  if (scoreValue) {
+    scoreValue.textContent = String(sampleManager.score);
+  }
 
   ctx.clearRect(0, 0, width, height);
   background.render(ctx);
+  sampleManager.render(ctx);
   comet.render(ctx);
 
   requestAnimationFrame(gameLoop);

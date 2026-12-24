@@ -1,0 +1,324 @@
+/**
+ * Scientific sample-collecting objects for Comet Rider.
+ * Spawns Cryo-Crystals, Nebula Pods, and rare Quantum Cores in single
+ * spawns or graceful arcs, with collision detection, burst particles,
+ * and floating score popups.
+ */
+
+const SAMPLE_TYPES = [
+  {
+    id: 'cryo',
+    label: 'CRYO',
+    points: 10,
+    boostRestore: 0.08,
+    radius: 13,
+    primary: '#67e8f9',
+    secondary: '#0284c7',
+    glow: 'rgba(103, 232, 249, 0.45)',
+    weight: 0.62,
+  },
+  {
+    id: 'nebula',
+    label: 'NEBULA',
+    points: 25,
+    boostRestore: 0.2,
+    radius: 14,
+    primary: '#e879f9',
+    secondary: '#7e22ce',
+    glow: 'rgba(232, 121, 249, 0.48)',
+    weight: 0.28,
+  },
+  {
+    id: 'quantum',
+    label: 'QUANTUM',
+    points: 50,
+    boostRestore: 0.35,
+    radius: 15,
+    primary: '#fde047',
+    secondary: '#d97706',
+    glow: 'rgba(253, 224, 71, 0.55)',
+    weight: 0.1,
+  },
+];
+
+function randomRange(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function pickSampleType() {
+  const roll = Math.random();
+  let acc = 0;
+  for (const t of SAMPLE_TYPES) {
+    acc += t.weight;
+    if (roll <= acc) return t;
+  }
+  return SAMPLE_TYPES[0];
+}
+
+export class SampleManager {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.time = 0;
+
+    this.samples = [];
+    this.bursts = [];
+    this.popups = [];
+
+    this.spawnTimer = 0.8;
+    this.collectedCount = 0;
+    this.score = 0;
+  }
+
+  reset() {
+    this.samples = [];
+    this.bursts = [];
+    this.popups = [];
+    this.spawnTimer = 0.6;
+    this.collectedCount = 0;
+    this.score = 0;
+  }
+
+  resize(width, height) {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+  }
+
+  _spawnWave() {
+    const margin = 90;
+    const minY = margin;
+    const maxY = Math.max(margin + 20, this.height - margin);
+    const baseY = randomRange(minY, maxY);
+    const baseSpeed = randomRange(175, 225);
+
+    // 45% chance to spawn a 3-sample arc/line, otherwise a single sample
+    const count = Math.random() < 0.45 ? 3 : 1;
+    const arcSlope = randomRange(-28, 28);
+
+    for (let i = 0; i < count; i++) {
+      const type = count === 3 && i === 2 && Math.random() < 0.35
+        ? SAMPLE_TYPES[1]
+        : pickSampleType();
+
+      const y = Math.max(minY, Math.min(maxY, baseY + (i - (count - 1) / 2) * arcSlope));
+      this.samples.push({
+        type,
+        x: this.width + 40 + i * 54,
+        y,
+        baseY: y,
+        vx: -baseSpeed,
+        bobAmp: randomRange(6, 14),
+        bobFreq: randomRange(1.8, 3.0),
+        phase: randomRange(0, Math.PI * 2),
+        rot: randomRange(0, Math.PI * 2),
+        rotSpeed: randomRange(-1.8, 1.8),
+      });
+    }
+  }
+
+  update(dt, comet, isPlaying) {
+    this.time += dt;
+
+    if (isPlaying) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this._spawnWave();
+        this.spawnTimer = randomRange(1.3, 2.4);
+      }
+    }
+
+    const collectRadius = 34;
+
+    for (let i = this.samples.length - 1; i >= 0; i--) {
+      const s = this.samples[i];
+      s.x += s.vx * dt;
+      s.y = s.baseY + Math.sin(this.time * s.bobFreq + s.phase) * s.bobAmp;
+      s.rot += s.rotSpeed * dt;
+
+      if (isPlaying && comet) {
+        const dist = Math.hypot(s.x - comet.x, s.y - comet.y);
+        if (dist <= collectRadius + s.type.radius) {
+          this._collectSample(s, comet);
+          this.samples.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (s.x < -60) {
+        this.samples.splice(i, 1);
+      }
+    }
+
+    // Update burst particles
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      const p = this.bursts[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.exp(-3.5 * dt);
+      p.vy *= Math.exp(-3.5 * dt);
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.bursts.splice(i, 1);
+      }
+    }
+
+    // Update floating score popups
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const pop = this.popups[i];
+      pop.y += pop.vy * dt;
+      pop.life += dt;
+      if (pop.life >= pop.maxLife) {
+        this.popups.splice(i, 1);
+      }
+    }
+  }
+
+  _collectSample(sample, comet) {
+    const { type } = sample;
+    this.collectedCount += 1;
+    this.score += type.points;
+
+    // Recharge comet boost energy slightly on sample collection
+    comet.boostEnergy = Math.min(1, comet.boostEnergy + type.boostRestore);
+
+    // Spawn celebratory burst particles
+    for (let i = 0; i < 14; i++) {
+      const angle = (i / 14) * Math.PI * 2 + randomRange(-0.2, 0.2);
+      const speed = randomRange(65, 175);
+      this.bursts.push({
+        x: sample.x,
+        y: sample.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: randomRange(1.8, 3.6),
+        color: type.primary,
+        life: 0,
+        maxLife: randomRange(0.35, 0.65),
+      });
+    }
+
+    // Floating score popup
+    this.popups.push({
+      x: sample.x,
+      y: sample.y - 12,
+      vy: -42,
+      text: `+${type.points} ${type.label}`,
+      color: type.primary,
+      life: 0,
+      maxLife: 0.95,
+    });
+  }
+
+  render(ctx) {
+    for (const s of this.samples) {
+      this._renderSample(ctx, s);
+    }
+
+    // Burst particles
+    for (const p of this.bursts) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating popups
+    ctx.save();
+    ctx.font = '700 13px "Orbitron", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (const pop of this.popups) {
+      const alpha = Math.max(0, 1 - pop.life / pop.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.restore();
+  }
+
+  _renderSample(ctx, s) {
+    const { type } = s;
+    const r = type.radius;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Outer glow halo
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.1);
+    halo.addColorStop(0, type.glow);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(s.rot);
+
+    if (type.id === 'cryo') {
+      // Hexagonal Cryo-Crystal
+      ctx.fillStyle = type.secondary;
+      ctx.strokeStyle = type.primary;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r * 0.78;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner crystal facet
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type.id === 'nebula') {
+      // Nebula Containment Pod with orbital ring
+      ctx.strokeStyle = 'rgba(240, 171, 252, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.25, r * 0.45, 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const grad = ctx.createRadialGradient(-3, -3, 1, 0, 0, r * 0.8);
+      grad.addColorStop(0, '#fdf4ff');
+      grad.addColorStop(0.5, type.primary);
+      grad.addColorStop(1, type.secondary);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Quantum Core 4-point star relic
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = type.primary;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rad = i % 2 === 0 ? r * 1.05 : r * 0.42;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
