@@ -23,6 +23,12 @@ export class Level1Training {
     this.spawnTimer = 2.5;
     this.shieldFlash = 0;
     this.shieldNotices = [];
+
+    // Interactive tutorial progression (teaches riding & collecting)
+    this.tutorialStep = 0; // 0: steer, 1: boost, 2: collect, 3: dodge & finish
+    this.distanceMoved = 0;
+    this.hasBoosted = false;
+    this.stepFeedbackTimer = 0;
   }
 
   reset() {
@@ -32,6 +38,11 @@ export class Level1Training {
     this.spawnTimer = 2.2;
     this.shieldFlash = 0;
     this.shieldNotices = [];
+
+    this.tutorialStep = 0;
+    this.distanceMoved = 0;
+    this.hasBoosted = false;
+    this.stepFeedbackTimer = 0;
   }
 
   resize(width, height) {
@@ -67,6 +78,27 @@ export class Level1Training {
     if (!isPlaying) return;
 
     this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.5);
+    this.stepFeedbackTimer = Math.max(0, this.stepFeedbackTimer - dt);
+
+    // Advance interactive tutorial lessons based on player actions
+    if (this.tutorialStep === 0) {
+      this.distanceMoved += Math.hypot(comet.vx, comet.vy) * dt;
+      if (this.distanceMoved >= 110) {
+        this.tutorialStep = 1;
+        this.stepFeedbackTimer = 0.85;
+      }
+    } else if (this.tutorialStep === 1) {
+      if (comet.isBoosting) {
+        this.hasBoosted = true;
+        this.tutorialStep = 2;
+        this.stepFeedbackTimer = 0.85;
+      }
+    } else if (this.tutorialStep === 2) {
+      if (sampleManager.collectedCount >= 2) {
+        this.tutorialStep = 3;
+        this.stepFeedbackTimer = 0.85;
+      }
+    }
 
     // Check training completion (no timer!)
     if (!this.completed && sampleManager.collectedCount >= this.targetSamples) {
@@ -123,6 +155,34 @@ export class Level1Training {
         this.shieldNotices.splice(i, 1);
       }
     }
+  }
+
+  getTutorialPrompt(sampleManager) {
+    if (this.completed) return null;
+
+    const prompts = [
+      {
+        step: 'LESSON 1 OF 4',
+        text: 'Steer your comet with WASD, Arrow Keys, or by dragging anywhere.',
+      },
+      {
+        step: 'LESSON 2 OF 4',
+        text: 'Hold Space, Shift, or the Boost button while moving to surge forward!',
+      },
+      {
+        step: 'LESSON 3 OF 4',
+        text: 'Fly through glowing Cryo, Nebula & Quantum samples to collect them.',
+      },
+      {
+        step: 'LESSON 4 OF 4',
+        text: `Dodge orange debris & gather ${this.targetSamples} samples (${sampleManager.collectedCount}/${this.targetSamples}) to clear Level 1!`,
+      },
+    ];
+
+    return {
+      ...prompts[this.tutorialStep],
+      justCompleted: this.stepFeedbackTimer > 0,
+    };
   }
 
   render(ctx, comet) {

@@ -25,6 +25,9 @@ const completeSamples = document.getElementById('complete-samples');
 const completeScore = document.getElementById('complete-score');
 const continueBtn = document.getElementById('continue-btn');
 const replayBtn = document.getElementById('replay-btn');
+const tutorialBanner = document.getElementById('tutorial-banner');
+const tutorialStepLabel = document.getElementById('tutorial-step-label');
+const tutorialText = document.getElementById('tutorial-text');
 
 let width = window.innerWidth;
 let height = window.innerHeight;
@@ -92,6 +95,7 @@ function returnToMenu() {
   hudOverlay.classList.add('hidden');
   controlsHint.classList.add('hidden');
   touchBoostBtn.classList.add('hidden');
+  tutorialBanner.classList.add('hidden');
   levelCompleteOverlay.classList.remove('visible');
   titleOverlay.classList.add('visible');
 }
@@ -261,6 +265,18 @@ function gameLoop(now) {
     } else {
       const progress = Math.min(sampleManager.collectedCount, level1.targetSamples);
       levelPill.textContent = `LEVEL 1 • TRAINING (${progress}/${level1.targetSamples})`;
+    }
+  }
+
+  if (tutorialBanner) {
+    const prompt = activePlay ? level1.getTutorialPrompt(sampleManager) : null;
+    if (prompt) {
+      tutorialBanner.classList.remove('hidden');
+      tutorialBanner.classList.toggle('flash', prompt.justCompleted);
+      tutorialStepLabel.textContent = prompt.step;
+      tutorialText.textContent = prompt.text;
+    } else {
+      tutorialBanner.classList.add('hidden');
     }
   }
 
