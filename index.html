@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 15 &bull; DIVERSE SCIENTIFIC SAMPLES</div>
+        <div class="badge">PHASE 16 &bull; OBJECTIVE SUCCESS FEEDBACK</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -112,6 +112,11 @@
       </div>
     </header>
 
+    <div id="success-toast" class="success-toast hidden" role="status" aria-live="polite">
+      <span class="toast-icon" aria-hidden="true">&#10004;</span>
+      <span id="success-toast-text">OBJECTIVE COMPLETE!</span>
+    </div>
+
     <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
       <span id="tutorial-step-label" class="tutorial-step">LESSON 1 OF 4</span>
       <span id="tutorial-text" class="tutorial-text">
@@ -142,6 +147,7 @@
           Great flying, Rider! You mastered 4-way comet control and collected
           <strong id="complete-samples">10</strong> scientific samples (<strong id="complete-score">0</strong> pts).
         </p>
+        <div id="complete-summary" class="complete-summary" aria-label="Collected sample summary"></div>
         <div class="complete-actions">
           <button id="next-level-btn" class="btn-primary" type="button">Launch Level 2</button>
           <button id="continue-btn" class="btn-ghost" type="button">Free Flight</button>

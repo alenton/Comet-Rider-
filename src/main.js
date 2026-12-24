@@ -36,6 +36,7 @@ const levelCompleteOverlay = document.getElementById('level-complete-overlay');
 const completeBadge = document.getElementById('complete-badge');
 const completeTitle = document.getElementById('complete-title');
 const completeSubtitle = document.getElementById('complete-subtitle');
+const completeSummary = document.getElementById('complete-summary');
 const completeSamples = document.getElementById('complete-samples');
 const completeScore = document.getElementById('complete-score');
 const nextLevelBtn = document.getElementById('next-level-btn');
@@ -50,6 +51,8 @@ const gameoverMenuBtn = document.getElementById('gameover-menu-btn');
 const tutorialBanner = document.getElementById('tutorial-banner');
 const tutorialStepLabel = document.getElementById('tutorial-step-label');
 const tutorialText = document.getElementById('tutorial-text');
+const successToast = document.getElementById('success-toast');
+const successToastText = document.getElementById('success-toast-text');
 
 let width = window.innerWidth;
 let height = window.innerHeight;
@@ -57,6 +60,8 @@ let dpr = Math.min(window.devicePixelRatio || 1, 2);
 let isPlaying = false;
 let isPausedModal = false;
 let currentLevel = 1; // 1 = Training, 2 = Obstacle Sector
+let halfwayNotified = false;
+let toastTimer = null;
 
 const background = new SpaceBackground(width, height);
 const comet = new CometRider(width, height);
@@ -92,10 +97,22 @@ function handleResize() {
   obstacleManager.resize(width, height);
 }
 
+function showSuccessToast(message, durationMs = 2400) {
+  if (!successToast || !successToastText) return;
+  successToastText.textContent = message;
+  successToast.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    successToast.classList.add('hidden');
+  }, durationMs);
+}
+
 function enterSpaceView(level = 1) {
   currentLevel = level;
   isPlaying = true;
   isPausedModal = false;
+  halfwayNotified = false;
+  if (successToast) successToast.classList.add('hidden');
   sampleManager.reset();
   level1.reset();
   obstacleManager.reset(level);
@@ -129,9 +146,29 @@ function returnToMenu() {
   controlsHint.classList.add('hidden');
   touchBoostBtn.classList.add('hidden');
   tutorialBanner.classList.add('hidden');
+  if (successToast) successToast.classList.add('hidden');
   levelCompleteOverlay.classList.remove('visible');
   gameOverOverlay.classList.remove('visible');
   titleOverlay.classList.add('visible');
+}
+
+function renderCompleteSummary() {
+  if (!completeSummary) return;
+  const meta = [
+    { id: 'cryo', label: 'Cryo', color: '#67e8f9' },
+    { id: 'nebula', label: 'Nebula', color: '#e879f9' },
+    { id: 'solar', label: 'Solar', color: '#fb923c' },
+    { id: 'bio', label: 'Bio', color: '#4ade80' },
+    { id: 'chrono', label: 'Chrono', color: '#93c5fd' },
+    { id: 'quantum', label: 'Quantum', color: '#fde047' },
+  ];
+  completeSummary.innerHTML = meta
+    .filter((m) => (sampleManager.countsByType[m.id] || 0) > 0)
+    .map(
+      (m) =>
+        `<span class="summary-chip"><i class="sb-dot" style="background:${m.color}"></i>${m.label}: <strong>${sampleManager.countsByType[m.id]}</strong></span>`
+    )
+    .join('');
 }
 
 function showLevelComplete() {
@@ -140,6 +177,10 @@ function showLevelComplete() {
   pointer.active = false;
   touchBoostActive = false;
   touchBoostBtn.classList.remove('active');
+
+  const goal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;
+  showSuccessToast(`OBJECTIVE COMPLETE! ALL ${goal} SAMPLES COLLECTED!`, 3000);
+  renderCompleteSummary();
 
   if (currentLevel === 1) {
     completeBadge.textContent = 'LEVEL 1 CLEARED • NO TIME PRESSURE';
@@ -399,6 +440,11 @@ function gameLoop(now) {
   const isGoalDone = currentLevel === 1
     ? level1.completed
     : sampleManager.collectedCount >= targetGoal;
+
+  if (activePlay && !halfwayNotified && !isGoalDone && sampleManager.collectedCount >= Math.ceil(targetGoal / 2)) {
+    halfwayNotified = true;
+    showSuccessToast(`HALFWAY THERE! ${sampleManager.collectedCount} / ${targetGoal} SAMPLES COLLECTED!`, 2200);
+  }
 
   if (objectiveCard && objectiveCount && objectiveBarFill) {
     const progress = Math.min(sampleManager.collectedCount, targetGoal);
