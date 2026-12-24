@@ -121,6 +121,7 @@ export class SampleManager {
       quantum: 0,
     };
     this.score = 0;
+    this.onCollect = null;
   }
 
   reset() {
@@ -138,6 +139,7 @@ export class SampleManager {
       quantum: 0,
     };
     this.score = 0;
+    this.onCollect = null;
   }
 
   resize(width, height) {
@@ -233,6 +235,7 @@ export class SampleManager {
     this.collectedCount += 1;
     this.countsByType[type.id] = (this.countsByType[type.id] || 0) + 1;
     this.score += type.points;
+    if (this.onCollect) this.onCollect(type.id);
 
     comet.boostEnergy = Math.min(1, comet.boostEnergy + type.boostRestore);
 

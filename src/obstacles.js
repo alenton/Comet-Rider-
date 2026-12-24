@@ -29,6 +29,7 @@ export class ObstacleManager {
     this.targetSamples = 20;
     this.completed = false;
     this.timeRemaining = null;
+    this.onHit = null;
   }
 
   reset(level = 2) {
@@ -233,6 +234,7 @@ export class ObstacleManager {
     this.integrity = Math.max(0, this.integrity - damage);
     this.invulnTimer = 1.25;
     this.shakeTimer = 0.28;
+    if (this.onHit) this.onHit();
 
     const dx = comet.x - hitX;
     const dy = comet.y - hitY;

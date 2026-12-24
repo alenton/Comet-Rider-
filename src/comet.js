@@ -46,6 +46,7 @@ export class CometRider {
     this.spawnAccumulator = 0;
 
     this.mode = 'menu'; // 'menu' | 'playing'
+    this.onBoostStart = null;
     this._seedTrail();
   }
 
@@ -134,6 +135,7 @@ export class CometRider {
       this.boostEnergy = Math.max(0, this.boostEnergy - dt * 0.48);
       if (!this.wasBoosting) {
         this.boostFlash = 1;
+        if (this.onBoostStart) this.onBoostStart();
         this.rings.push({
           x: this.x,
           y: this.y,

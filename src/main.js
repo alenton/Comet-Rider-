@@ -3,6 +3,7 @@ import { CometRider } from './comet.js';
 import { SampleManager } from './samples.js';
 import { Level1Training } from './level1.js';
 import { ObstacleManager } from './obstacles.js';
+import { SoundEngine } from './audio.js';
 
 const canvas = document.getElementById('space-canvas');
 const ctx = canvas.getContext('2d');
@@ -26,6 +27,7 @@ const timerValue = document.getElementById('timer-value');
 const launchBtn = document.getElementById('launch-btn');
 const launchL2Btn = document.getElementById('launch-l2-btn');
 const launchL3Btn = document.getElementById('launch-l3-btn');
+const soundBtn = document.getElementById('sound-btn');
 const hudRestartBtn = document.getElementById('hud-restart-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
@@ -75,6 +77,19 @@ const comet = new CometRider(width, height);
 const sampleManager = new SampleManager(width, height);
 const level1 = new Level1Training(width, height);
 const obstacleManager = new ObstacleManager(width, height);
+const sound = new SoundEngine();
+
+let hitFlash = 0;
+const warpLines = [];
+const celebrationParticles = [];
+
+sampleManager.onCollect = (typeId) => sound.playSampleCollect(typeId);
+comet.onBoostStart = () => sound.playBoostStart();
+level1.onShieldBounce = () => sound.playShieldBounce();
+obstacleManager.onHit = () => {
+  hitFlash = 0.85;
+  sound.playHit();
+};
 
 const keys = new Set();
 const pointer = {
@@ -115,6 +130,8 @@ function showSuccessToast(message, durationMs = 2400) {
 }
 
 function enterSpaceView(level = 1) {
+  sound.unlockAndStartMusic();
+  sound.playUiClick();
   currentLevel = level;
   isPlaying = true;
   isPausedModal = false;
@@ -187,9 +204,26 @@ function showLevelComplete() {
   touchBoostActive = false;
   touchBoostBtn.classList.remove('active');
 
+  sound.playLevelComplete();
   const goal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;
   showSuccessToast(`OBJECTIVE COMPLETE! ALL ${goal} SAMPLES COLLECTED!`, 3000);
   renderSampleSummaryInto(completeSummary);
+
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const sp = 120 + Math.random() * 220;
+    const colors = ['#67e8f9', '#e879f9', '#fde047', '#4ade80'];
+    celebrationParticles.push({
+      x: comet.x,
+      y: comet.y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      r: 2 + Math.random() * 3,
+      color: colors[i % colors.length],
+      life: 0,
+      maxLife: 0.7 + Math.random() * 0.6,
+    });
+  }
 
   if (currentLevel === 1) {
     completeBadge.textContent = 'LEVEL 1 CLEARED • NO TIME PRESSURE';
@@ -225,6 +259,7 @@ function showLevelComplete() {
 }
 
 function showGameOver(reason = 'integrity') {
+  sound.playGameOver();
   isPausedModal = true;
   isGameOver = true;
   keys.clear();
@@ -271,6 +306,13 @@ continueBtn.addEventListener('click', () => {
 replayBtn.addEventListener('click', () => enterSpaceView(currentLevel));
 completeMenuBtn.addEventListener('click', returnToMenu);
 hudRestartBtn.addEventListener('click', () => enterSpaceView(currentLevel));
+if (soundBtn) {
+  soundBtn.addEventListener('click', () => {
+    sound.unlockAndStartMusic();
+    const muted = sound.toggleMute();
+    soundBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
+  });
+}
 retryL2Btn.addEventListener('click', () => enterSpaceView(currentLevel));
 gameoverMenuBtn.addEventListener('click', returnToMenu);
 
@@ -318,6 +360,12 @@ window.addEventListener('keydown', (event) => {
   if (isPausedModal && !isGameOver && (event.code === 'Enter' || event.code === 'KeyN') && currentLevel < 3) {
     event.preventDefault();
     enterSpaceView(currentLevel + 1);
+    return;
+  }
+
+  if (isPlaying && event.code === 'KeyM' && soundBtn) {
+    const muted = sound.toggleMute();
+    soundBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
     return;
   }
 
@@ -552,14 +600,55 @@ function gameLoop(now) {
     scoreValue.textContent = String(sampleManager.score);
   }
 
+  // Update warp lines & hit/celebration VFX
+  hitFlash = Math.max(0, hitFlash - dt * 2.4);
+  if (activePlay && (comet.isBoosting || currentLevel === 3)) {
+    const spawnCount = comet.isBoosting ? 2 : 1;
+    for (let i = 0; i < spawnCount; i++) {
+      if (warpLines.length < 35) {
+        warpLines.push({
+          x: width + 20,
+          y: Math.random() * height,
+          len: 45 + Math.random() * 90,
+          speed: (comet.isBoosting ? 900 : 620) + Math.random() * 300,
+          alpha: comet.isBoosting ? 0.32 : 0.16,
+        });
+      }
+    }
+  }
+  for (let i = warpLines.length - 1; i >= 0; i--) {
+    warpLines[i].x -= warpLines[i].speed * dt;
+    if (warpLines[i].x + warpLines[i].len < 0) warpLines.splice(i, 1);
+  }
+  for (let i = celebrationParticles.length - 1; i >= 0; i--) {
+    const p = celebrationParticles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life += dt;
+    if (p.life >= p.maxLife) celebrationParticles.splice(i, 1);
+  }
+
   ctx.clearRect(0, 0, width, height);
   ctx.save();
-  if (currentLevel === 2 && obstacleManager.shakeTimer > 0) {
+  if (currentLevel >= 2 && obstacleManager.shakeTimer > 0) {
     const mag = obstacleManager.shakeTimer * 18;
     ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
 
   background.render(ctx);
+
+  // Warp-speed streaks
+  ctx.strokeStyle = '#bae6fd';
+  ctx.lineWidth = 1.2;
+  for (const wl of warpLines) {
+    ctx.globalAlpha = wl.alpha;
+    ctx.beginPath();
+    ctx.moveTo(wl.x, wl.y);
+    ctx.lineTo(wl.x + wl.len, wl.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
   sampleManager.render(ctx);
   if (currentLevel === 1) {
     level1.render(ctx, comet);
@@ -569,11 +658,27 @@ function gameLoop(now) {
   renderPointerGuide();
 
   // Blink comet gently during post-hit invulnerability
-  if (currentLevel === 2 && obstacleManager.invulnTimer > 0 && Math.floor(obstacleManager.invulnTimer * 16) % 2 === 0) {
+  if (currentLevel >= 2 && obstacleManager.invulnTimer > 0 && Math.floor(obstacleManager.invulnTimer * 16) % 2 === 0) {
     ctx.globalAlpha = 0.45;
   }
   comet.render(ctx);
+
+  // Celebration starburst particles
+  for (const p of celebrationParticles) {
+    ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   ctx.restore();
+
+  // Crimson hit-flash vignette
+  if (hitFlash > 0.01) {
+    ctx.fillStyle = `rgba(225, 29, 72, ${hitFlash * 0.24})`;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   requestAnimationFrame(gameLoop);
 }

@@ -23,6 +23,7 @@ export class Level1Training {
     this.spawnTimer = 2.5;
     this.shieldFlash = 0;
     this.shieldNotices = [];
+    this.onShieldBounce = null;
 
     // Interactive tutorial progression (teaches riding & collecting)
     this.tutorialStep = 0; // 0: steer, 1: boost, 2: collect, 3: dodge & finish
@@ -38,6 +39,7 @@ export class Level1Training {
     this.spawnTimer = 2.2;
     this.shieldFlash = 0;
     this.shieldNotices = [];
+    this.onShieldBounce = null;
 
     this.tutorialStep = 0;
     this.distanceMoved = 0;
@@ -133,6 +135,7 @@ export class Level1Training {
         comet.vy += ny * 240;
         rock.cooldown = 0.6;
         this.shieldFlash = 1;
+        if (this.onShieldBounce) this.onShieldBounce();
         this.shieldNotices.push({
           x: comet.x,
           y: comet.y - 26,
