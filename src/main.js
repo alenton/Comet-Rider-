@@ -9,7 +9,11 @@ const titleOverlay = document.getElementById('title-overlay');
 const hudOverlay = document.getElementById('hud-overlay');
 const controlsHint = document.getElementById('controls-hint');
 const boostBarFill = document.getElementById('boost-bar-fill');
+const samplesStat = document.getElementById('samples-stat');
 const samplesValue = document.getElementById('samples-value');
+const cryoCount = document.getElementById('cryo-count');
+const nebulaCount = document.getElementById('nebula-count');
+const quantumCount = document.getElementById('quantum-count');
 const scoreValue = document.getElementById('score-value');
 const launchBtn = document.getElementById('launch-btn');
 const menuBtn = document.getElementById('menu-btn');
@@ -184,6 +188,8 @@ window.addEventListener('resize', handleResize);
 handleResize();
 
 let lastTimestamp = performance.now();
+let lastSampleCount = 0;
+let pulseTimer = null;
 
 function renderPointerGuide() {
   if (!pointer.active || !isPlaying) return;
@@ -215,6 +221,23 @@ function gameLoop(now) {
   }
   if (samplesValue) {
     samplesValue.textContent = String(sampleManager.collectedCount);
+  }
+  if (cryoCount) {
+    cryoCount.textContent = String(sampleManager.countsByType.cryo);
+  }
+  if (nebulaCount) {
+    nebulaCount.textContent = String(sampleManager.countsByType.nebula);
+  }
+  if (quantumCount) {
+    quantumCount.textContent = String(sampleManager.countsByType.quantum);
+  }
+  if (sampleManager.collectedCount !== lastSampleCount) {
+    if (sampleManager.collectedCount > lastSampleCount && samplesStat) {
+      samplesStat.classList.add('pulse');
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => samplesStat.classList.remove('pulse'), 180);
+    }
+    lastSampleCount = sampleManager.collectedCount;
   }
   if (scoreValue) {
     scoreValue.textContent = String(sampleManager.score);

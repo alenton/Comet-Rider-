@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 7 &bull; KEYBOARD &amp; TOUCH CONTROLS</div>
+        <div class="badge">PHASE 8 &bull; SAMPLE TELEMETRY HUD</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -68,9 +68,15 @@
             <div id="boost-bar-fill" class="boost-fill"></div>
           </div>
         </div>
-        <div class="hud-stat">
+        <div id="samples-stat" class="hud-stat hud-samples">
+          <span class="sample-icon" aria-hidden="true">&#10022;</span>
           <span class="stat-label">SAMPLES</span>
-          <span id="samples-value" class="stat-value">0</span>
+          <span id="samples-value" class="stat-value stat-highlight">0</span>
+          <div class="sample-breakdown" aria-label="Collected samples by type">
+            <span class="sb-item sb-cryo" title="Cryo-Crystals"><i class="sb-dot"></i><span id="cryo-count">0</span></span>
+            <span class="sb-item sb-nebula" title="Nebula Pods"><i class="sb-dot"></i><span id="nebula-count">0</span></span>
+            <span class="sb-item sb-quantum" title="Quantum Cores"><i class="sb-dot"></i><span id="quantum-count">0</span></span>
+          </div>
         </div>
         <div class="hud-stat">
           <span class="stat-label">SCORE</span>

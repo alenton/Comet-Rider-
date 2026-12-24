@@ -67,6 +67,7 @@ export class SampleManager {
 
     this.spawnTimer = 0.8;
     this.collectedCount = 0;
+    this.countsByType = { cryo: 0, nebula: 0, quantum: 0 };
     this.score = 0;
   }
 
@@ -76,6 +77,7 @@ export class SampleManager {
     this.popups = [];
     this.spawnTimer = 0.6;
     this.collectedCount = 0;
+    this.countsByType = { cryo: 0, nebula: 0, quantum: 0 };
     this.score = 0;
   }
 
@@ -176,6 +178,7 @@ export class SampleManager {
   _collectSample(sample, comet) {
     const { type } = sample;
     this.collectedCount += 1;
+    this.countsByType[type.id] = (this.countsByType[type.id] || 0) + 1;
     this.score += type.points;
 
     // Recharge comet boost energy slightly on sample collection
