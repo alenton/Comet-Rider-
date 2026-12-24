@@ -13,6 +13,7 @@ const samplesValue = document.getElementById('samples-value');
 const scoreValue = document.getElementById('score-value');
 const launchBtn = document.getElementById('launch-btn');
 const menuBtn = document.getElementById('menu-btn');
+const touchBoostBtn = document.getElementById('touch-boost-btn');
 
 let width = window.innerWidth;
 let height = window.innerHeight;
@@ -26,9 +27,11 @@ const sampleManager = new SampleManager(width, height);
 const keys = new Set();
 const pointer = {
   active: false,
+  id: null,
   x: 0,
   y: 0,
 };
+let touchBoostActive = false;
 
 function handleResize() {
   width = window.innerWidth;
@@ -54,16 +57,22 @@ function enterSpaceView() {
   titleOverlay.classList.remove('visible');
   hudOverlay.classList.remove('hidden');
   controlsHint.classList.remove('hidden');
+  touchBoostBtn.classList.remove('hidden');
 }
 
 function returnToMenu() {
   isPlaying = false;
   keys.clear();
   pointer.active = false;
+  pointer.id = null;
+  touchBoostActive = false;
+  touchBoostBtn.classList.remove('active');
+
   sampleManager.reset();
   comet.setMode('menu');
   hudOverlay.classList.add('hidden');
   controlsHint.classList.add('hidden');
+  touchBoostBtn.classList.add('hidden');
   titleOverlay.classList.add('visible');
 }
 
@@ -76,7 +85,7 @@ function getInputState() {
   if (keys.has('ArrowUp') || keys.has('KeyW')) y -= 1;
   if (keys.has('ArrowDown') || keys.has('KeyS')) y += 1;
 
-  // Pointer-hold steering when no keyboard direction is pressed
+  // Pointer / touch drag steering when no keyboard direction is pressed
   if (x === 0 && y === 0 && pointer.active && isPlaying) {
     const dx = pointer.x - comet.x;
     const dy = pointer.y - comet.y;
@@ -87,7 +96,12 @@ function getInputState() {
     }
   }
 
-  const boost = keys.has('Space') || keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const boost =
+    touchBoostActive ||
+    keys.has('Space') ||
+    keys.has('ShiftLeft') ||
+    keys.has('ShiftRight');
+
   return { x, y, boost };
 }
 
@@ -95,10 +109,17 @@ launchBtn.addEventListener('click', enterSpaceView);
 menuBtn.addEventListener('click', returnToMenu);
 
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && isPlaying) {
+  if (!isPlaying && (event.code === 'Enter' || event.code === 'Space')) {
+    event.preventDefault();
+    enterSpaceView();
+    return;
+  }
+
+  if ((event.key === 'Escape' || event.code === 'KeyP') && isPlaying) {
     returnToMenu();
     return;
   }
+
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
     event.preventDefault();
   }
@@ -112,33 +133,73 @@ window.addEventListener('keyup', (event) => {
 window.addEventListener('blur', () => {
   keys.clear();
   pointer.active = false;
+  pointer.id = null;
+  touchBoostActive = false;
+  touchBoostBtn.classList.remove('active');
 });
 
+// Multi-touch friendly canvas steering
 canvas.addEventListener('pointerdown', (event) => {
-  if (!isPlaying) return;
+  if (!isPlaying || pointer.active) return;
   pointer.active = true;
+  pointer.id = event.pointerId;
   pointer.x = event.clientX;
   pointer.y = event.clientY;
 });
 
 window.addEventListener('pointermove', (event) => {
-  if (!pointer.active) return;
+  if (!pointer.active || event.pointerId !== pointer.id) return;
   pointer.x = event.clientX;
   pointer.y = event.clientY;
 });
 
-window.addEventListener('pointerup', () => {
-  pointer.active = false;
+function releaseSteeringPointer(event) {
+  if (pointer.active && event.pointerId === pointer.id) {
+    pointer.active = false;
+    pointer.id = null;
+  }
+}
+
+window.addEventListener('pointerup', releaseSteeringPointer);
+window.addEventListener('pointercancel', releaseSteeringPointer);
+
+// On-screen Boost button for touch & pointer play
+touchBoostBtn.addEventListener('pointerdown', (event) => {
+  event.stopPropagation();
+  if (!isPlaying) return;
+  touchBoostActive = true;
+  touchBoostBtn.classList.add('active');
 });
 
-window.addEventListener('pointercancel', () => {
-  pointer.active = false;
-});
+function releaseTouchBoost() {
+  touchBoostActive = false;
+  touchBoostBtn.classList.remove('active');
+}
+
+touchBoostBtn.addEventListener('pointerup', releaseTouchBoost);
+touchBoostBtn.addEventListener('pointercancel', releaseTouchBoost);
+touchBoostBtn.addEventListener('pointerleave', releaseTouchBoost);
 
 window.addEventListener('resize', handleResize);
 handleResize();
 
 let lastTimestamp = performance.now();
+
+function renderPointerGuide() {
+  if (!pointer.active || !isPlaying) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(103, 232, 249, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(pointer.x, pointer.y, 16, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(103, 232, 249, 0.5)';
+  ctx.beginPath();
+  ctx.arc(pointer.x, pointer.y, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 
 function gameLoop(now) {
   const dt = Math.min((now - lastTimestamp) / 1000, 0.05);
@@ -162,6 +223,7 @@ function gameLoop(now) {
   ctx.clearRect(0, 0, width, height);
   background.render(ctx);
   sampleManager.render(ctx);
+  renderPointerGuide();
   comet.render(ctx);
 
   requestAnimationFrame(gameLoop);
