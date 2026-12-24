@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 8 &bull; SAMPLE TELEMETRY HUD</div>
+        <div class="badge">PHASE 9 &bull; LEVEL 1 TRAINING</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -32,7 +32,7 @@
         <div class="actions">
           <button id="launch-btn" class="btn-primary" type="button">
             <span class="btn-glow"></span>
-            Enter Space
+            Start Level 1
           </button>
         </div>
 
@@ -59,7 +59,7 @@
     <header id="hud-overlay" class="hud hidden" aria-label="Game HUD">
       <div class="hud-left">
         <span class="hud-brand">COMET RIDER</span>
-        <span class="hud-pill">SECTOR 01 &bull; OUTER SPACE</span>
+        <span id="level-pill" class="hud-pill">LEVEL 1 &bull; TRAINING (0/10)</span>
       </div>
       <div class="hud-right">
         <div class="hud-stat hud-boost">
@@ -103,6 +103,22 @@
     <button id="touch-boost-btn" class="touch-boost-btn hidden" type="button" aria-label="Boost Comet">
       BOOST
     </button>
+
+    <!-- Level 1 Complete Overlay -->
+    <section id="level-complete-overlay" class="overlay" aria-label="Level 1 Complete">
+      <div class="title-card complete-card">
+        <div class="badge">LEVEL 1 CLEARED &bull; NO TIME PRESSURE</div>
+        <h2 class="complete-title">ORBITAL TRAINING COMPLETE</h2>
+        <p class="game-subtitle">
+          Great flying, Rider! You mastered 4-way comet control and collected
+          <strong id="complete-samples">10</strong> scientific samples (<strong id="complete-score">0</strong> pts).
+        </p>
+        <div class="complete-actions">
+          <button id="continue-btn" class="btn-primary" type="button">Free Flight</button>
+          <button id="replay-btn" class="btn-ghost" type="button">Replay Level 1</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script type="module" src="src/main.js"></script>

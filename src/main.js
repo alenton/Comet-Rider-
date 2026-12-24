@@ -1,6 +1,7 @@
 import { SpaceBackground } from './spaceBackground.js';
 import { CometRider } from './comet.js';
 import { SampleManager } from './samples.js';
+import { Level1Training } from './level1.js';
 
 const canvas = document.getElementById('space-canvas');
 const ctx = canvas.getContext('2d');
@@ -18,15 +19,23 @@ const scoreValue = document.getElementById('score-value');
 const launchBtn = document.getElementById('launch-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
+const levelPill = document.getElementById('level-pill');
+const levelCompleteOverlay = document.getElementById('level-complete-overlay');
+const completeSamples = document.getElementById('complete-samples');
+const completeScore = document.getElementById('complete-score');
+const continueBtn = document.getElementById('continue-btn');
+const replayBtn = document.getElementById('replay-btn');
 
 let width = window.innerWidth;
 let height = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 let isPlaying = false;
+let isPausedModal = false;
 
 const background = new SpaceBackground(width, height);
 const comet = new CometRider(width, height);
 const sampleManager = new SampleManager(width, height);
+const level1 = new Level1Training(width, height);
 
 const keys = new Set();
 const pointer = {
@@ -52,13 +61,17 @@ function handleResize() {
   background.resize(width, height);
   comet.resize(width, height);
   sampleManager.resize(width, height);
+  level1.resize(width, height);
 }
 
 function enterSpaceView() {
   isPlaying = true;
+  isPausedModal = false;
   sampleManager.reset();
+  level1.reset();
   comet.setMode('playing');
   titleOverlay.classList.remove('visible');
+  levelCompleteOverlay.classList.remove('visible');
   hudOverlay.classList.remove('hidden');
   controlsHint.classList.remove('hidden');
   touchBoostBtn.classList.remove('hidden');
@@ -66,6 +79,7 @@ function enterSpaceView() {
 
 function returnToMenu() {
   isPlaying = false;
+  isPausedModal = false;
   keys.clear();
   pointer.active = false;
   pointer.id = null;
@@ -73,12 +87,35 @@ function returnToMenu() {
   touchBoostBtn.classList.remove('active');
 
   sampleManager.reset();
+  level1.reset();
   comet.setMode('menu');
   hudOverlay.classList.add('hidden');
   controlsHint.classList.add('hidden');
   touchBoostBtn.classList.add('hidden');
+  levelCompleteOverlay.classList.remove('visible');
   titleOverlay.classList.add('visible');
 }
+
+function showLevelComplete() {
+  isPausedModal = true;
+  keys.clear();
+  pointer.active = false;
+  touchBoostActive = false;
+  touchBoostBtn.classList.remove('active');
+  if (completeSamples) completeSamples.textContent = String(sampleManager.collectedCount);
+  if (completeScore) completeScore.textContent = String(sampleManager.score);
+  levelCompleteOverlay.classList.add('visible');
+}
+
+continueBtn.addEventListener('click', () => {
+  isPausedModal = false;
+  level1.freeFlight = true;
+  levelCompleteOverlay.classList.remove('visible');
+});
+
+replayBtn.addEventListener('click', () => {
+  enterSpaceView();
+});
 
 function getInputState() {
   let x = 0;
@@ -212,9 +249,20 @@ function gameLoop(now) {
   lastTimestamp = now;
 
   const input = getInputState();
-  comet.update(dt, input);
-  background.update(dt, isPlaying ? comet.vx : 0, isPlaying ? comet.vy : 0);
-  sampleManager.update(dt, comet, isPlaying);
+  const activePlay = isPlaying && !isPausedModal;
+  comet.update(dt, activePlay ? input : { x: 0, y: 0, boost: false });
+  background.update(dt, activePlay ? comet.vx : 0, activePlay ? comet.vy : 0);
+  sampleManager.update(dt, comet, activePlay);
+  level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
+
+  if (levelPill) {
+    if (level1.completed) {
+      levelPill.textContent = 'LEVEL 1 • FREE FLIGHT';
+    } else {
+      const progress = Math.min(sampleManager.collectedCount, level1.targetSamples);
+      levelPill.textContent = `LEVEL 1 • TRAINING (${progress}/${level1.targetSamples})`;
+    }
+  }
 
   if (boostBarFill) {
     boostBarFill.style.width = `${Math.round(comet.boostEnergy * 100)}%`;
@@ -246,6 +294,7 @@ function gameLoop(now) {
   ctx.clearRect(0, 0, width, height);
   background.render(ctx);
   sampleManager.render(ctx);
+  level1.render(ctx, comet);
   renderPointerGuide();
   comet.render(ctx);
 

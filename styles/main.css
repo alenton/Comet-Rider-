@@ -453,6 +453,30 @@ body {
   }
 }
 
+.complete-card {
+  max-width: 480px;
+}
+
+.complete-title {
+  font-family: 'Orbitron', system-ui, sans-serif;
+  font-size: clamp(1.45rem, 3.5vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, #ffffff 0%, #67e8f9 55%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.complete-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
   .title-card {
     padding: 28px 20px;
