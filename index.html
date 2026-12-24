@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 10 &bull; INTERACTIVE TRAINING</div>
+        <div class="badge">PHASE 11 &bull; MISSION OBJECTIVE</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -39,7 +39,7 @@
         <div class="mission-brief">
           <div class="brief-item">
             <span class="brief-icon" aria-hidden="true">&#10022;</span>
-            <span>Collect Samples</span>
+            <span>Goal: Collect 10 Samples</span>
           </div>
           <div class="brief-divider"></div>
           <div class="brief-item">
@@ -59,7 +59,16 @@
     <header id="hud-overlay" class="hud hidden" aria-label="Game HUD">
       <div class="hud-left">
         <span class="hud-brand">COMET RIDER</span>
-        <span id="level-pill" class="hud-pill">LEVEL 1 &bull; TRAINING (0/10)</span>
+        <span id="level-pill" class="hud-pill">LEVEL 1 &bull; TRAINING</span>
+        <div id="objective-card" class="objective-card" aria-label="Mission Objective">
+          <div class="objective-header">
+            <span class="objective-label">OBJECTIVE</span>
+            <span id="objective-count" class="objective-count">0 / 10 SAMPLES</span>
+          </div>
+          <div class="objective-track">
+            <div id="objective-bar-fill" class="objective-fill"></div>
+          </div>
+        </div>
       </div>
       <div class="hud-right">
         <div class="hud-stat hud-boost">

@@ -20,6 +20,9 @@ const launchBtn = document.getElementById('launch-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
 const levelPill = document.getElementById('level-pill');
+const objectiveCard = document.getElementById('objective-card');
+const objectiveCount = document.getElementById('objective-count');
+const objectiveBarFill = document.getElementById('objective-bar-fill');
 const levelCompleteOverlay = document.getElementById('level-complete-overlay');
 const completeSamples = document.getElementById('complete-samples');
 const completeScore = document.getElementById('complete-score');
@@ -260,12 +263,19 @@ function gameLoop(now) {
   level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
 
   if (levelPill) {
-    if (level1.completed) {
-      levelPill.textContent = 'LEVEL 1 • FREE FLIGHT';
-    } else {
-      const progress = Math.min(sampleManager.collectedCount, level1.targetSamples);
-      levelPill.textContent = `LEVEL 1 • TRAINING (${progress}/${level1.targetSamples})`;
-    }
+    levelPill.textContent = level1.completed
+      ? 'LEVEL 1 • FREE FLIGHT'
+      : 'LEVEL 1 • TRAINING';
+  }
+
+  if (objectiveCard && objectiveCount && objectiveBarFill) {
+    const progress = Math.min(sampleManager.collectedCount, level1.targetSamples);
+    const pct = Math.round((progress / level1.targetSamples) * 100);
+    objectiveBarFill.style.width = `${pct}%`;
+    objectiveCard.classList.toggle('complete', level1.completed);
+    objectiveCount.textContent = level1.completed
+      ? `COMPLETE (${sampleManager.collectedCount}/${level1.targetSamples})`
+      : `${progress} / ${level1.targetSamples} SAMPLES`;
   }
 
   if (tutorialBanner) {
