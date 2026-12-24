@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 16 &bull; OBJECTIVE SUCCESS FEEDBACK</div>
+        <div class="badge">PHASE 17 &bull; GAME OVER SCREEN</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -157,16 +157,31 @@
     </section>
 
     <!-- Game Over Overlay -->
-    <section id="game-over-overlay" class="overlay" aria-label="Mission Failed">
-      <div class="title-card complete-card">
+    <section id="game-over-overlay" class="overlay overlay-danger" aria-label="Mission Failed">
+      <div class="title-card complete-card gameover-card">
         <div id="gameover-badge" class="badge badge-danger">COMET INTEGRITY DEPLETED</div>
-        <h2 id="gameover-title" class="complete-title">HULL BREACHED</h2>
+        <h2 id="gameover-title" class="complete-title gameover-title">HULL BREACHED</h2>
         <p id="gameover-subtitle" class="game-subtitle">
           Space debris overwhelmed your comet! You collected
           <strong id="gameover-samples">0</strong> samples (<strong id="gameover-score">0</strong> pts).
         </p>
+        <div id="gameover-stats" class="gameover-stats" aria-label="Failure details">
+          <div class="go-stat">
+            <span class="go-label">LEVEL</span>
+            <span id="gameover-level" class="go-val">2</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">OBJECTIVE</span>
+            <span id="gameover-progress" class="go-val">0 / 20</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">SCORE</span>
+            <span id="gameover-points" class="go-val">0</span>
+          </div>
+        </div>
+        <div id="gameover-summary" class="complete-summary" aria-label="Collected sample summary"></div>
         <div class="complete-actions">
-          <button id="retry-l2-btn" class="btn-primary" type="button">Retry Level</button>
+          <button id="retry-l2-btn" class="btn-primary btn-retry" type="button">Retry Level</button>
           <button id="gameover-menu-btn" class="btn-ghost" type="button">Main Menu</button>
         </div>
       </div>

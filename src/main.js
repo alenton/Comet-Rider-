@@ -46,6 +46,10 @@ const gameOverOverlay = document.getElementById('game-over-overlay');
 const gameoverBadge = document.getElementById('gameover-badge');
 const gameoverTitle = document.getElementById('gameover-title');
 const gameoverSubtitle = document.getElementById('gameover-subtitle');
+const gameoverLevel = document.getElementById('gameover-level');
+const gameoverProgress = document.getElementById('gameover-progress');
+const gameoverPoints = document.getElementById('gameover-points');
+const gameoverSummary = document.getElementById('gameover-summary');
 const retryL2Btn = document.getElementById('retry-l2-btn');
 const gameoverMenuBtn = document.getElementById('gameover-menu-btn');
 const tutorialBanner = document.getElementById('tutorial-banner');
@@ -59,6 +63,7 @@ let height = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 let isPlaying = false;
 let isPausedModal = false;
+let isGameOver = false;
 let currentLevel = 1; // 1 = Training, 2 = Obstacle Sector
 let halfwayNotified = false;
 let toastTimer = null;
@@ -111,6 +116,7 @@ function enterSpaceView(level = 1) {
   currentLevel = level;
   isPlaying = true;
   isPausedModal = false;
+  isGameOver = false;
   halfwayNotified = false;
   if (successToast) successToast.classList.add('hidden');
   sampleManager.reset();
@@ -132,6 +138,7 @@ function enterSpaceView(level = 1) {
 function returnToMenu() {
   isPlaying = false;
   isPausedModal = false;
+  isGameOver = false;
   keys.clear();
   pointer.active = false;
   pointer.id = null;
@@ -152,8 +159,8 @@ function returnToMenu() {
   titleOverlay.classList.add('visible');
 }
 
-function renderCompleteSummary() {
-  if (!completeSummary) return;
+function renderSampleSummaryInto(container) {
+  if (!container) return;
   const meta = [
     { id: 'cryo', label: 'Cryo', color: '#67e8f9' },
     { id: 'nebula', label: 'Nebula', color: '#e879f9' },
@@ -162,7 +169,7 @@ function renderCompleteSummary() {
     { id: 'chrono', label: 'Chrono', color: '#93c5fd' },
     { id: 'quantum', label: 'Quantum', color: '#fde047' },
   ];
-  completeSummary.innerHTML = meta
+  container.innerHTML = meta
     .filter((m) => (sampleManager.countsByType[m.id] || 0) > 0)
     .map(
       (m) =>
@@ -180,7 +187,7 @@ function showLevelComplete() {
 
   const goal = currentLevel === 1 ? level1.targetSamples : obstacleManager.targetSamples;
   showSuccessToast(`OBJECTIVE COMPLETE! ALL ${goal} SAMPLES COLLECTED!`, 3000);
-  renderCompleteSummary();
+  renderSampleSummaryInto(completeSummary);
 
   if (currentLevel === 1) {
     completeBadge.textContent = 'LEVEL 1 CLEARED • NO TIME PRESSURE';
@@ -217,24 +224,36 @@ function showLevelComplete() {
 
 function showGameOver(reason = 'integrity') {
   isPausedModal = true;
+  isGameOver = true;
   keys.clear();
   pointer.active = false;
   touchBoostActive = false;
   touchBoostBtn.classList.remove('active');
 
+  hudOverlay.classList.add('hidden');
+  controlsHint.classList.add('hidden');
+  touchBoostBtn.classList.add('hidden');
+  if (successToast) successToast.classList.add('hidden');
+
   if (reason === 'timeout') {
     gameoverBadge.textContent = 'MISSION TIMER EXPIRED';
     gameoverTitle.textContent = 'OUT OF TIME';
     gameoverSubtitle.innerHTML =
-      `The hyper-drive window closed! You collected <strong>${sampleManager.collectedCount}</strong> ` +
-      `of <strong>${obstacleManager.targetSamples}</strong> samples (<strong>${sampleManager.score}</strong> pts).`;
+      `The hyper-drive window closed before you finished the sample objective.`;
   } else {
     gameoverBadge.textContent = 'COMET INTEGRITY DEPLETED';
     gameoverTitle.textContent = 'HULL BREACHED';
     gameoverSubtitle.innerHTML =
-      `Space debris overwhelmed your comet! You collected <strong>${sampleManager.collectedCount}</strong> ` +
-      `samples (<strong>${sampleManager.score}</strong> pts).`;
+      `Space debris overwhelmed your comet before the mission could be completed.`;
   }
+
+  if (gameoverLevel) gameoverLevel.textContent = `LVL ${currentLevel}`;
+  if (gameoverProgress) {
+    gameoverProgress.textContent = `${sampleManager.collectedCount} / ${obstacleManager.targetSamples}`;
+  }
+  if (gameoverPoints) gameoverPoints.textContent = String(sampleManager.score);
+  renderSampleSummaryInto(gameoverSummary);
+
   retryL2Btn.textContent = `Retry Level ${currentLevel}`;
   gameOverOverlay.classList.add('visible');
 }
@@ -286,6 +305,12 @@ launchL3Btn.addEventListener('click', () => enterSpaceView(3));
 menuBtn.addEventListener('click', returnToMenu);
 
 window.addEventListener('keydown', (event) => {
+  if (isGameOver && (event.code === 'Enter' || event.code === 'KeyR')) {
+    event.preventDefault();
+    enterSpaceView(currentLevel);
+    return;
+  }
+
   if (!isPlaying && (event.code === 'Enter' || event.code === 'Space')) {
     event.preventDefault();
     enterSpaceView();
