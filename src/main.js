@@ -26,6 +26,7 @@ const timerValue = document.getElementById('timer-value');
 const launchBtn = document.getElementById('launch-btn');
 const launchL2Btn = document.getElementById('launch-l2-btn');
 const launchL3Btn = document.getElementById('launch-l3-btn');
+const hudRestartBtn = document.getElementById('hud-restart-btn');
 const menuBtn = document.getElementById('menu-btn');
 const touchBoostBtn = document.getElementById('touch-boost-btn');
 const levelPill = document.getElementById('level-pill');
@@ -42,6 +43,7 @@ const completeScore = document.getElementById('complete-score');
 const nextLevelBtn = document.getElementById('next-level-btn');
 const continueBtn = document.getElementById('continue-btn');
 const replayBtn = document.getElementById('replay-btn');
+const completeMenuBtn = document.getElementById('complete-menu-btn');
 const gameOverOverlay = document.getElementById('game-over-overlay');
 const gameoverBadge = document.getElementById('gameover-badge');
 const gameoverTitle = document.getElementById('gameover-title');
@@ -196,8 +198,8 @@ function showLevelComplete() {
       `Great flying, Rider! You mastered 4-way comet control and collected ` +
       `<strong>${sampleManager.collectedCount}</strong> scientific samples (<strong>${sampleManager.score}</strong> pts).`;
     nextLevelBtn.style.display = '';
-    nextLevelBtn.textContent = 'Launch Level 2';
-    replayBtn.textContent = 'Replay Level 1';
+    nextLevelBtn.textContent = 'Next: Level 2';
+    replayBtn.textContent = 'Restart Level 1';
   } else if (currentLevel === 2) {
     completeBadge.textContent = 'LEVEL 2 CLEARED • ASTEROID SECTOR';
     completeTitle.textContent = 'ASTEROID SECTOR CONQUERED';
@@ -206,8 +208,8 @@ function showLevelComplete() {
       `<strong>${sampleManager.collectedCount}</strong> samples (<strong>${sampleManager.score}</strong> pts) with ` +
       `<strong>${obstacleManager.integrity}%</strong> integrity remaining.`;
     nextLevelBtn.style.display = '';
-    nextLevelBtn.textContent = 'Launch Level 3 (Hyper)';
-    replayBtn.textContent = 'Replay Level 2';
+    nextLevelBtn.textContent = 'Next: Level 3 (Hyper)';
+    replayBtn.textContent = 'Restart Level 2';
   } else {
     completeBadge.textContent = 'LEVEL 3 CLEARED • HYPER-VELOCITY';
     completeTitle.textContent = 'GAUNTLET MASTERED!';
@@ -216,7 +218,7 @@ function showLevelComplete() {
       `Lightning reflexes! You collected <strong>${sampleManager.collectedCount}</strong> samples ` +
       `(<strong>${sampleManager.score}</strong> pts) with <strong>${timeLeft}s</strong> to spare!`;
     nextLevelBtn.style.display = 'none';
-    replayBtn.textContent = 'Replay Level 3';
+    replayBtn.textContent = 'Restart Level 3';
   }
 
   levelCompleteOverlay.classList.add('visible');
@@ -254,7 +256,7 @@ function showGameOver(reason = 'integrity') {
   if (gameoverPoints) gameoverPoints.textContent = String(sampleManager.score);
   renderSampleSummaryInto(gameoverSummary);
 
-  retryL2Btn.textContent = `Retry Level ${currentLevel}`;
+  retryL2Btn.textContent = `Restart Level ${currentLevel}`;
   gameOverOverlay.classList.add('visible');
 }
 
@@ -267,6 +269,8 @@ continueBtn.addEventListener('click', () => {
 });
 
 replayBtn.addEventListener('click', () => enterSpaceView(currentLevel));
+completeMenuBtn.addEventListener('click', returnToMenu);
+hudRestartBtn.addEventListener('click', () => enterSpaceView(currentLevel));
 retryL2Btn.addEventListener('click', () => enterSpaceView(currentLevel));
 gameoverMenuBtn.addEventListener('click', returnToMenu);
 
@@ -306,6 +310,18 @@ menuBtn.addEventListener('click', returnToMenu);
 
 window.addEventListener('keydown', (event) => {
   if (isGameOver && (event.code === 'Enter' || event.code === 'KeyR')) {
+    event.preventDefault();
+    enterSpaceView(currentLevel);
+    return;
+  }
+
+  if (isPausedModal && !isGameOver && (event.code === 'Enter' || event.code === 'KeyN') && currentLevel < 3) {
+    event.preventDefault();
+    enterSpaceView(currentLevel + 1);
+    return;
+  }
+
+  if (isPlaying && event.code === 'KeyR') {
     event.preventDefault();
     enterSpaceView(currentLevel);
     return;

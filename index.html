@@ -19,7 +19,7 @@
     <!-- Main Screen Overlay -->
     <main id="title-overlay" class="overlay visible" role="main">
       <div class="title-card">
-        <div class="badge">PHASE 17 &bull; GAME OVER SCREEN</div>
+        <div class="badge">PHASE 18 &bull; SMOOTH LEVEL PROGRESSION</div>
         <h1 class="game-title">
           <span class="title-comet">COMET</span>
           <span class="title-rider">RIDER</span>
@@ -108,6 +108,7 @@
           <span class="stat-label">INTEGRITY</span>
           <span id="integrity-value" class="stat-value">100%</span>
         </div>
+        <button id="hud-restart-btn" class="btn-ghost" type="button" title="Restart current level (R)">Restart</button>
         <button id="menu-btn" class="btn-ghost" type="button">Menu</button>
       </div>
     </header>
@@ -149,9 +150,10 @@
         </p>
         <div id="complete-summary" class="complete-summary" aria-label="Collected sample summary"></div>
         <div class="complete-actions">
-          <button id="next-level-btn" class="btn-primary" type="button">Launch Level 2</button>
+          <button id="next-level-btn" class="btn-primary" type="button">Next: Level 2</button>
+          <button id="replay-btn" class="btn-ghost" type="button">Restart Level</button>
           <button id="continue-btn" class="btn-ghost" type="button">Free Flight</button>
-          <button id="replay-btn" class="btn-ghost" type="button">Replay Level 1</button>
+          <button id="complete-menu-btn" class="btn-ghost" type="button">Main Menu</button>
         </div>
       </div>
     </section>
