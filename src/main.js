@@ -15,6 +15,9 @@ const samplesStat = document.getElementById('samples-stat');
 const samplesValue = document.getElementById('samples-value');
 const cryoCount = document.getElementById('cryo-count');
 const nebulaCount = document.getElementById('nebula-count');
+const solarCount = document.getElementById('solar-count');
+const bioCount = document.getElementById('bio-count');
+const chronoCount = document.getElementById('chrono-count');
 const quantumCount = document.getElementById('quantum-count');
 const scoreValue = document.getElementById('score-value');
 const integrityValue = document.getElementById('integrity-value');
@@ -349,7 +352,13 @@ function gameLoop(now) {
     activePlay ? comet.vx : 0,
     activePlay ? comet.vy : 0
   );
-  sampleManager.update(dt, comet, activePlay, paceScale);
+  sampleManager.update(
+    dt,
+    comet,
+    activePlay,
+    paceScale,
+    currentLevel === 1 ? null : obstacleManager
+  );
 
   if (currentLevel === 1) {
     level1.update(dt, comet, sampleManager, activePlay, showLevelComplete);
@@ -431,6 +440,15 @@ function gameLoop(now) {
   }
   if (nebulaCount) {
     nebulaCount.textContent = String(sampleManager.countsByType.nebula);
+  }
+  if (solarCount) {
+    solarCount.textContent = String(sampleManager.countsByType.solar);
+  }
+  if (bioCount) {
+    bioCount.textContent = String(sampleManager.countsByType.bio);
+  }
+  if (chronoCount) {
+    chronoCount.textContent = String(sampleManager.countsByType.chrono);
   }
   if (quantumCount) {
     quantumCount.textContent = String(sampleManager.countsByType.quantum);

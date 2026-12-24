@@ -470,6 +470,21 @@ body {
   box-shadow: 0 0 6px rgba(253, 224, 71, 0.7);
 }
 
+.sb-solar .sb-dot {
+  background: #fb923c;
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.7);
+}
+
+.sb-bio .sb-dot {
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.7);
+}
+
+.sb-chrono .sb-dot {
+  background: #93c5fd;
+  box-shadow: 0 0 6px rgba(147, 197, 253, 0.7);
+}
+
 @media (max-width: 700px) {
   .sample-breakdown {
     display: none;

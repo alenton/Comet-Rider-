@@ -1,8 +1,8 @@
 /**
  * Scientific sample-collecting objects for Comet Rider.
- * Spawns Cryo-Crystals, Nebula Pods, and rare Quantum Cores in single
- * spawns or graceful arcs, with collision detection, burst particles,
- * and floating score popups.
+ * Features 6 distinct sample types with unique visuals and gameplay perks:
+ * Cryo-Crystal, Nebula Pod, Quantum Core, Solar Shard (full boost),
+ * Bio-Spore (hull repair), and Chrono Relic (bonus time).
  */
 
 const SAMPLE_TYPES = [
@@ -11,33 +11,78 @@ const SAMPLE_TYPES = [
     label: 'CRYO',
     points: 10,
     boostRestore: 0.08,
+    hullRestore: 0,
+    timeBonus: 0,
     radius: 13,
     primary: '#67e8f9',
     secondary: '#0284c7',
     glow: 'rgba(103, 232, 249, 0.45)',
-    weight: 0.62,
+    weight: 0.42,
   },
   {
     id: 'nebula',
     label: 'NEBULA',
     points: 25,
-    boostRestore: 0.2,
+    boostRestore: 0.22,
+    hullRestore: 0,
+    timeBonus: 0,
     radius: 14,
     primary: '#e879f9',
     secondary: '#7e22ce',
     glow: 'rgba(232, 121, 249, 0.48)',
-    weight: 0.28,
+    weight: 0.22,
+  },
+  {
+    id: 'solar',
+    label: 'SOLAR',
+    points: 35,
+    boostRestore: 1.0,
+    hullRestore: 0,
+    timeBonus: 0,
+    radius: 14,
+    primary: '#fb923c',
+    secondary: '#ea580c',
+    glow: 'rgba(251, 146, 60, 0.52)',
+    weight: 0.12,
+  },
+  {
+    id: 'bio',
+    label: 'BIO',
+    points: 30,
+    boostRestore: 0.12,
+    hullRestore: 15,
+    timeBonus: 0,
+    radius: 14,
+    primary: '#4ade80',
+    secondary: '#15803d',
+    glow: 'rgba(74, 222, 128, 0.5)',
+    weight: 0.1,
+  },
+  {
+    id: 'chrono',
+    label: 'CHRONO',
+    points: 40,
+    boostRestore: 0.15,
+    hullRestore: 0,
+    timeBonus: 5,
+    radius: 14,
+    primary: '#93c5fd',
+    secondary: '#2563eb',
+    glow: 'rgba(147, 197, 253, 0.52)',
+    weight: 0.07,
   },
   {
     id: 'quantum',
     label: 'QUANTUM',
     points: 50,
     boostRestore: 0.35,
+    hullRestore: 0,
+    timeBonus: 0,
     radius: 15,
     primary: '#fde047',
     secondary: '#d97706',
     glow: 'rgba(253, 224, 71, 0.55)',
-    weight: 0.1,
+    weight: 0.07,
   },
 ];
 
@@ -67,7 +112,14 @@ export class SampleManager {
 
     this.spawnTimer = 0.8;
     this.collectedCount = 0;
-    this.countsByType = { cryo: 0, nebula: 0, quantum: 0 };
+    this.countsByType = {
+      cryo: 0,
+      nebula: 0,
+      solar: 0,
+      bio: 0,
+      chrono: 0,
+      quantum: 0,
+    };
     this.score = 0;
   }
 
@@ -77,7 +129,14 @@ export class SampleManager {
     this.popups = [];
     this.spawnTimer = 0.6;
     this.collectedCount = 0;
-    this.countsByType = { cryo: 0, nebula: 0, quantum: 0 };
+    this.countsByType = {
+      cryo: 0,
+      nebula: 0,
+      solar: 0,
+      bio: 0,
+      chrono: 0,
+      quantum: 0,
+    };
     this.score = 0;
   }
 
@@ -93,15 +152,11 @@ export class SampleManager {
     const baseY = randomRange(minY, maxY);
     const baseSpeed = randomRange(175, 225) * paceScale;
 
-    // 45% chance to spawn a 3-sample arc/line, otherwise a single sample
     const count = Math.random() < 0.45 ? 3 : 1;
     const arcSlope = randomRange(-28, 28);
 
     for (let i = 0; i < count; i++) {
-      const type = count === 3 && i === 2 && Math.random() < 0.35
-        ? SAMPLE_TYPES[1]
-        : pickSampleType();
-
+      const type = pickSampleType();
       const y = Math.max(minY, Math.min(maxY, baseY + (i - (count - 1) / 2) * arcSlope));
       this.samples.push({
         type,
@@ -118,7 +173,7 @@ export class SampleManager {
     }
   }
 
-  update(dt, comet, isPlaying, paceScale = 1) {
+  update(dt, comet, isPlaying, paceScale = 1, obstacleManager = null) {
     this.time += dt;
 
     if (isPlaying) {
@@ -140,7 +195,7 @@ export class SampleManager {
       if (isPlaying && comet) {
         const dist = Math.hypot(s.x - comet.x, s.y - comet.y);
         if (dist <= collectRadius + s.type.radius) {
-          this._collectSample(s, comet);
+          this._collectSample(s, comet, obstacleManager);
           this.samples.splice(i, 1);
           continue;
         }
@@ -151,7 +206,6 @@ export class SampleManager {
       }
     }
 
-    // Update burst particles
     for (let i = this.bursts.length - 1; i >= 0; i--) {
       const p = this.bursts[i];
       p.x += p.vx * dt;
@@ -164,7 +218,6 @@ export class SampleManager {
       }
     }
 
-    // Update floating score popups
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const pop = this.popups[i];
       pop.y += pop.vy * dt;
@@ -175,16 +228,25 @@ export class SampleManager {
     }
   }
 
-  _collectSample(sample, comet) {
+  _collectSample(sample, comet, obstacleManager) {
     const { type } = sample;
     this.collectedCount += 1;
     this.countsByType[type.id] = (this.countsByType[type.id] || 0) + 1;
     this.score += type.points;
 
-    // Recharge comet boost energy slightly on sample collection
     comet.boostEnergy = Math.min(1, comet.boostEnergy + type.boostRestore);
 
-    // Spawn celebratory burst particles
+    let bonusTag = '';
+    if (type.id === 'solar') {
+      bonusTag = ' • FULL BOOST';
+    } else if (type.hullRestore > 0 && obstacleManager) {
+      obstacleManager.integrity = Math.min(100, obstacleManager.integrity + type.hullRestore);
+      bonusTag = ` • +${type.hullRestore}% HULL`;
+    } else if (type.timeBonus > 0 && obstacleManager && obstacleManager.timeRemaining !== null) {
+      obstacleManager.timeRemaining += type.timeBonus;
+      bonusTag = ` • +${type.timeBonus}s`;
+    }
+
     for (let i = 0; i < 14; i++) {
       const angle = (i / 14) * Math.PI * 2 + randomRange(-0.2, 0.2);
       const speed = randomRange(65, 175);
@@ -200,15 +262,14 @@ export class SampleManager {
       });
     }
 
-    // Floating score popup
     this.popups.push({
       x: sample.x,
       y: sample.y - 12,
       vy: -42,
-      text: `+${type.points} ${type.label}`,
+      text: `+${type.points} ${type.label}${bonusTag}`,
       color: type.primary,
       life: 0,
-      maxLife: 0.95,
+      maxLife: 1.0,
     });
   }
 
@@ -217,7 +278,6 @@ export class SampleManager {
       this._renderSample(ctx, s);
     }
 
-    // Burst particles
     for (const p of this.bursts) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       ctx.globalAlpha = alpha;
@@ -228,9 +288,8 @@ export class SampleManager {
     }
     ctx.globalAlpha = 1;
 
-    // Floating popups
     ctx.save();
-    ctx.font = '700 13px "Orbitron", system-ui, sans-serif';
+    ctx.font = '700 12px "Orbitron", system-ui, sans-serif';
     ctx.textAlign = 'center';
     for (const pop of this.popups) {
       const alpha = Math.max(0, 1 - pop.life / pop.maxLife);
@@ -248,7 +307,6 @@ export class SampleManager {
     ctx.save();
     ctx.translate(s.x, s.y);
 
-    // Outer glow halo
     const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.1);
     halo.addColorStop(0, type.glow);
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -260,7 +318,6 @@ export class SampleManager {
     ctx.rotate(s.rot);
 
     if (type.id === 'cryo') {
-      // Hexagonal Cryo-Crystal
       ctx.fillStyle = type.secondary;
       ctx.strokeStyle = type.primary;
       ctx.lineWidth = 1.8;
@@ -276,13 +333,11 @@ export class SampleManager {
       ctx.fill();
       ctx.stroke();
 
-      // Inner crystal facet
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
       ctx.fill();
     } else if (type.id === 'nebula') {
-      // Nebula Containment Pod with orbital ring
       ctx.strokeStyle = 'rgba(240, 171, 252, 0.75)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -296,6 +351,57 @@ export class SampleManager {
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type.id === 'solar') {
+      // Triangular Solar Shard with fiery core
+      ctx.fillStyle = type.secondary;
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const px = Math.cos(a) * r * 1.1;
+        const py = Math.sin(a) * r * 1.1;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type.id === 'bio') {
+      // Bioluminescent Bio-Spore capsule
+      ctx.fillStyle = type.secondary;
+      ctx.strokeStyle = type.primary;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.55, -r * 0.9, r * 1.1, r * 1.8, r * 0.55);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dcfce7';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.28, r * 0.22, 0, Math.PI * 2);
+      ctx.arc(0, r * 0.28, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type.id === 'chrono') {
+      // Gyroscopic Chrono Relic with crossed rings
+      ctx.strokeStyle = type.primary;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.15, r * 0.45, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.45, r * 1.15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#eff6ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // Quantum Core 4-point star relic
